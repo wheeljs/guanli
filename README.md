@@ -1,4 +1,4 @@
-# 演迹 · concert-history
+# 观历 · concert-history
 
 个人观演记录 App：记录看过的每一场演出、歌单与感受。移动端优先的本地优先 Web App，数据存本机 IndexedDB，通过用户自己的 WebDAV 同步。
 
@@ -32,7 +32,7 @@ src/
 
 ## 同步与数据说明
 
-- 数据默认只保存在本机浏览器 IndexedDB（Dexie 数据库 `yanji`）；在「首页右上角齿轮 → 设置」配置自己的 WebDAV（地址、账号、应用密码、同步目录）后才会同步。
+- 数据默认只保存在本机浏览器 IndexedDB（Dexie 数据库 `guanli`）；在「首页右上角齿轮 → 设置」配置自己的 WebDAV（地址、账号、应用密码、同步目录）后才会同步。
 - 远端布局：`<basePath>/manifest.json`（全量规范化快照：shows / artists / enums / media / settings / tombstones）与 `<basePath>/blobs/<sha256>`（封面与座位图）。目录不存在时自动创建。
 - 同步算法：GET manifest → 记录级 LWW 合并（`updatedAt` 较新者胜出，平局按 `deviceId` 字典序；墓碑 `purgedAt` 晚于记录则删除）→ 写回本地 → 上传被引用且远端缺失的 blob → PUT manifest（携带 `If-Match`，412 时重拉合并重试，最多 3 次）。
 - 触发：设置页「立即同步」；本地写操作后 30 秒防抖自动推送；应用回到前台或网络恢复时尝试同步。

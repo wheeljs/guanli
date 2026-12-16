@@ -37,7 +37,7 @@ describe('ShowListPage', () => {
     const wrapper = await mountListPage(services)
     await flushPromises()
 
-    expect(wrapper.get('h1').text()).toContain('演迹')
+    expect(wrapper.get('h1').text()).toContain('观历')
 
     const chips = wrapper.findAll('nav button')
     expect(chips.map((chip) => chip.text())).toEqual([

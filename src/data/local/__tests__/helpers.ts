@@ -17,7 +17,7 @@ export async function createTestLayer(
 ): Promise<LocalDataLayer> {
   seq += 1
   const layer = await createLocalDataLayer({
-    dbName: `test-yanji-${Date.now()}-${seq}`,
+    dbName: `test-guanli-${Date.now()}-${seq}`,
     ...options,
   })
   layers.push(layer)

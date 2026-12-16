@@ -18,7 +18,7 @@ import type { SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import { errorMessage } from '@/ui/lib/errors'
 import { formatIsoDateTime } from '@/ui/lib/format'
 
-const DEFAULT_BASE_PATH = 'yanji-data'
+const DEFAULT_BASE_PATH = 'guanli-data'
 const APP_VERSION = '0.1.0'
 
 const services = useServices()
@@ -158,7 +158,7 @@ async function exportZip(): Promise<void> {
     const link = document.createElement('a')
     const stamp = new Date().toISOString().slice(0, 10)
     link.href = url
-    link.download = `yanji-backup-${stamp}.zip`
+    link.download = `guanli-backup-${stamp}.zip`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -281,12 +281,12 @@ async function triggerInstall(): Promise<void> {
           <FormField
             label="同步目录"
             for-id="settings-base-path"
-            hint="远端存放 manifest.json 与 blobs/ 的目录，默认 yanji-data，不存在时自动创建"
+            hint="远端存放 manifest.json 与 blobs/ 的目录，默认 guanli-data，不存在时自动创建"
           >
             <TextField
               id="settings-base-path"
               v-model="basePath"
-              placeholder="yanji-data"
+              placeholder="guanli-data"
               :maxlength="80"
             />
           </FormField>
@@ -418,7 +418,7 @@ async function triggerInstall(): Promise<void> {
           aria-labelledby="settings-about-heading"
           class="flex flex-col gap-2 rounded-2xl bg-surface p-4"
         >
-          <h2 id="settings-about-heading" class="text-sm font-semibold">关于演迹</h2>
+          <h2 id="settings-about-heading" class="text-sm font-semibold">关于观历</h2>
           <p class="text-xs leading-relaxed text-muted-foreground">
             版本 {{ APP_VERSION }}（一期）。个人观演记录工具：记录看过的每一场演出、歌单与感受。
           </p>

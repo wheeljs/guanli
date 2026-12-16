@@ -5,7 +5,7 @@ export interface WebDavConfig {
   username: string
   /** 应用密码（坚果云等）；明文存本机 IndexedDB */
   password: string
-  /** 远端数据目录，默认 yanji-data */
+  /** 远端数据目录，默认 guanli-data */
   basePath: string
   /** 是否把封面 / 座位图二进制同步到远端（关闭后只同步元数据） */
   syncBlobs: boolean

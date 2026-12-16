@@ -33,7 +33,7 @@ const rows = computed(() =>
 )
 
 onMounted(async () => {
-  document.title = '页面字段配置 · 演迹'
+  document.title = '页面字段配置 · 观历'
   try {
     const loaded = await services.settings.get()
     settings.value = loaded

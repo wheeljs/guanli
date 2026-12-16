@@ -48,7 +48,7 @@ const savedConfig = {
   baseUrl: 'https://dav.example.com/dav/',
   username: 'alice',
   password: 'app-password',
-  basePath: 'yanji-data',
+  basePath: 'guanli-data',
   syncBlobs: true,
 }
 
@@ -66,7 +66,7 @@ describe('SettingsPage', () => {
     expect(wrapper.text()).toContain('尚未同步')
     expect((wrapper.get('#settings-base-url').element as HTMLInputElement).value).toBe('')
     expect((wrapper.get('#settings-base-path').element as HTMLInputElement).value).toBe(
-      'yanji-data',
+      'guanli-data',
     )
     const syncButton = wrapper.findAll('button').find((button) => button.text() === '立即同步')
     expect(syncButton?.attributes('disabled')).toBeDefined()
@@ -109,7 +109,7 @@ describe('SettingsPage', () => {
       baseUrl: 'https://dav.example.com/dav/',
       username: 'alice',
       password: 'app-password',
-      basePath: 'yanji-data',
+      basePath: 'guanli-data',
       syncBlobs: false,
     })
     expect(lastToast()).toBe('连接成功')
@@ -121,7 +121,7 @@ describe('SettingsPage', () => {
       baseUrl: 'https://dav.example.com/dav/',
       username: 'alice',
       password: 'app-password',
-      basePath: 'yanji-data',
+      basePath: 'guanli-data',
       syncBlobs: false,
     })
     expect(lastToast()).toBe('已保存数据源配置')

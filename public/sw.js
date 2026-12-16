@@ -1,5 +1,5 @@
-/* 演迹 Service Worker：应用壳离线缓存（导航 network-first 回退壳；静态资源与图标缓存优先/后台更新） */
-const CACHE_NAME = 'yanji-shell-v1'
+/* 观历 Service Worker：应用壳离线缓存（导航 network-first 回退壳；静态资源与图标缓存优先/后台更新） */
+const CACHE_NAME = 'guanli-shell-v1'
 const APP_SHELL = [
   '/',
   '/index.html',

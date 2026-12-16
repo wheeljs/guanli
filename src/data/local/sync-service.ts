@@ -75,7 +75,7 @@ function normalizeConfig(config: WebDavConfig): WebDavConfig {
     baseUrl: config.baseUrl.trim(),
     username: config.username.trim(),
     password: config.password,
-    basePath: config.basePath.trim().replace(/^\/+|\/+$/g, '') || 'yanji-data',
+    basePath: config.basePath.trim().replace(/^\/+|\/+$/g, '') || 'guanli-data',
     syncBlobs: config.syncBlobs,
   }
 }
@@ -197,7 +197,7 @@ export class LocalSyncService implements SyncService {
     if (typeof navigator !== 'undefined') {
       const locks = (navigator as Navigator & { locks?: LockManager }).locks
       if (locks && typeof locks.request === 'function') {
-        return locks.request('yanji-sync', () => task())
+        return locks.request('guanli-sync', () => task())
       }
     }
     return task()

@@ -121,7 +121,7 @@ const config: WebDavConfig = {
   baseUrl: 'https://dav.example.com/dav/',
   username: 'alice',
   password: 'secret',
-  basePath: 'yanji-data',
+  basePath: 'guanli-data',
   syncBlobs: true,
 }
 

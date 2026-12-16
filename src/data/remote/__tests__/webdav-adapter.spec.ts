@@ -34,7 +34,7 @@ const config: WebDavConfig = {
   baseUrl: 'https://dav.example.com/dav/',
   username: 'alice',
   password: 'app-password',
-  basePath: '/yanji-data/',
+  basePath: '/guanli-data/',
   syncBlobs: true,
 }
 
@@ -77,7 +77,7 @@ describe('WebDavAdapter', () => {
     const { adapter, requests } = setup(() => makeResponse(404))
     expect(await adapter.getManifest()).toBeNull()
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.url).toBe('https://dav.example.com/dav/yanji-data/manifest.json')
+    expect(requests[0]?.url).toBe('https://dav.example.com/dav/guanli-data/manifest.json')
     expect(requests[0]?.method).toBe('GET')
     expect(requests[0]?.headers.authorization).toBe(`Basic ${btoa('alice:app-password')}`)
   })
@@ -104,7 +104,7 @@ describe('WebDavAdapter', () => {
     expect(result.etag).toBe('"v2"')
     expect(requests.map((request) => request.method)).toEqual(['PROPFIND', 'MKCOL', 'PUT'])
     const put = requests[2]
-    expect(put?.url).toBe('https://dav.example.com/dav/yanji-data/manifest.json')
+    expect(put?.url).toBe('https://dav.example.com/dav/guanli-data/manifest.json')
     expect(put?.headers['if-match']).toBe('"v1"')
     expect(put?.headers['content-type']).toContain('application/json')
   })
@@ -123,7 +123,7 @@ describe('WebDavAdapter', () => {
     const head = setup(() => makeResponse(200))
     expect(await head.adapter.blobExists('abc')).toBe(true)
     expect(head.requests[0]?.method).toBe('HEAD')
-    expect(head.requests[0]?.url).toBe('https://dav.example.com/dav/yanji-data/blobs/abc')
+    expect(head.requests[0]?.url).toBe('https://dav.example.com/dav/guanli-data/blobs/abc')
 
     const missing = setup(() => makeResponse(404))
     expect(await missing.adapter.blobExists('abc')).toBe(false)
@@ -147,7 +147,7 @@ describe('WebDavAdapter', () => {
     })
     await adapter.putBlob('hash1', payload)
     expect(requests.map((request) => request.method)).toEqual(['PROPFIND', 'MKCOL', 'PUT'])
-    expect(requests[2]?.url).toBe('https://dav.example.com/dav/yanji-data/blobs/hash1')
+    expect(requests[2]?.url).toBe('https://dav.example.com/dav/guanli-data/blobs/hash1')
     const downloaded = await adapter.getBlob('hash1')
     expect(Array.from(downloaded)).toEqual([1, 2, 3])
   })

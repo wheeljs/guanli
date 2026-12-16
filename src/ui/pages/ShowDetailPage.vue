@@ -90,7 +90,7 @@ async function load(silent = false): Promise<void> {
     detail.value = loadedDetail ?? null
     if (loadedDetail) {
       loadError.value = null
-      document.title = `${loadedDetail.title} · 演迹`
+      document.title = `${loadedDetail.title} · 观历`
     } else {
       loadError.value = '演出不存在或已移入回收站'
     }

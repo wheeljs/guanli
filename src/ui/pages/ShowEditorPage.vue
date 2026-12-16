@@ -151,14 +151,14 @@ async function loadForm(): Promise<void> {
       }
       original.value = show
       Object.assign(form, showToForm(show))
-      document.title = '编辑演出 · 演迹'
+      document.title = '编辑演出 · 观历'
     } else {
       original.value = null
       Object.assign(
         form,
         createEmptyShowForm({ normalStatusId, currency: loadedSettings.currency }),
       )
-      document.title = '新建演出 · 演迹'
+      document.title = '新建演出 · 观历'
     }
   } catch (err) {
     loadError.value = errorMessage(err, '加载失败，请重试')

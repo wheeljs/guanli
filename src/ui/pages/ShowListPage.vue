@@ -229,10 +229,10 @@ async function confirmDelete(): Promise<void> {
             type="button"
             class="flex min-h-11 items-center gap-1.5 rounded-xl pr-2"
             aria-haspopup="dialog"
-            :aria-label="`演迹，打开筛选${activeCriteriaCount > 0 ? `（已启用 ${activeCriteriaCount} 项筛选）` : ''}`"
+            :aria-label="`观历，打开筛选${activeCriteriaCount > 0 ? `（已启用 ${activeCriteriaCount} 项筛选）` : ''}`"
             @click="filterOpen = true"
           >
-            <span>演迹</span>
+            <span>观历</span>
             <AppIcon name="caret-down" class="text-sm text-muted-foreground" />
             <span
               v-if="activeCriteriaCount > 0"

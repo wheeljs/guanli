@@ -22,7 +22,7 @@ export class AppDatabase extends Dexie {
   settings!: Table<Settings, string>
   syncState!: Table<SyncStateRow, string>
 
-  constructor(name = 'yanji') {
+  constructor(name = 'guanli') {
     super(name)
     this.version(1).stores({
       shows: 'id, updatedAt, deletedAt, startAt, statusId, typeId, cityId',
