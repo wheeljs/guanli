@@ -245,7 +245,7 @@ async function triggerInstall(): Promise<void> {
           <div>
             <h2 id="settings-sync-heading" class="text-sm font-semibold">WebDAV 数据源</h2>
             <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              数据默认只存在本机 IndexedDB；配置自己的 WebDAV 后可多设备同步，不需要注册账号。
+              数据默认只保存在本机；配置自己的 WebDAV 后可多设备同步，不需要注册账号。
             </p>
           </div>
 
@@ -268,7 +268,7 @@ async function triggerInstall(): Promise<void> {
           <FormField
             label="应用密码"
             for-id="settings-password"
-            hint="坚果云等服务请填写应用密码而非登录密码；明文保存在本机 IndexedDB"
+            hint="坚果云等服务请填写应用密码而非登录密码"
           >
             <TextField
               id="settings-password"
@@ -281,7 +281,7 @@ async function triggerInstall(): Promise<void> {
           <FormField
             label="同步目录"
             for-id="settings-base-path"
-            hint="远端存放 manifest.json 与 blobs/ 的目录，默认 guanli-data，不存在时自动创建"
+            hint="远端存放同步数据与图片的目录，默认 guanli-data，不存在时自动创建"
           >
             <TextField
               id="settings-base-path"
@@ -345,8 +345,8 @@ async function triggerInstall(): Promise<void> {
             上次同步失败：{{ status.lastError }}
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            同步会先合并远端与本机记录（按记录更新时间较新者胜出），再上传缺失图片与清单；本地写操作会在
-            30 秒后自动推送，回到前台也会触发同步。
+            同步会合并远端与本机记录，并上传缺失图片；本地改动会在 30
+            秒内自动同步，回到前台也会尝试同步。
           </p>
           <button
             type="button"
@@ -423,12 +423,12 @@ async function triggerInstall(): Promise<void> {
             版本 {{ APP_VERSION }}（一期）。个人观演记录工具：记录看过的每一场演出、歌单与感受。
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            数据与隐私：数据默认只保存在本机浏览器 IndexedDB。WebDAV 应用密码明文保存在本机
-            IndexedDB（浏览器没有系统钥匙串），请仅在可信设备上使用并开启
+            数据与隐私：数据默认只保存在本机浏览器。WebDAV
+            应用密码也保存在本机（不进入系统钥匙串），请仅在可信设备上使用并开启
             HTTPS；一期不启用端到端加密，网盘服务商可见同步内容。
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            同步限制：采用记录级「后写覆盖」，两台设备同时修改同一场演出时较早的一次更新会被覆盖（不丢本地其他数据）。
+            同步限制：同一场演出在两台设备同时修改时，较早的一次修改可能被覆盖（不影响本地其他数据）。
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
             安装到桌面：通过浏览器菜单选择「添加到主屏幕」可离线使用；Chromium
