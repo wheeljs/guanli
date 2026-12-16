@@ -149,7 +149,7 @@ function decimalsHint(): string {
     </div>
     <p v-if="error" class="text-xs text-destructive" role="alert">{{ error }}</p>
 
-    <BottomSheet :open="sheetOpen" title="选择币种" @update:open="sheetOpen = $event">
+    <BottomSheet v-model:open="sheetOpen" title="选择币种">
       <ul class="flex flex-col gap-1 pb-2">
         <li v-for="item in CURRENCIES" :key="item.code">
           <button

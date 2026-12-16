@@ -24,16 +24,16 @@ const DICT_NAMES: readonly DictName[] = [
 ]
 
 const props = defineProps<{
-  open: boolean
   criteria: ShowFilterCriteria
   showMemorialBadge: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   'update:criteria': [value: ShowFilterCriteria]
   'update:showMemorialBadge': [value: boolean]
 }>()
+
+const open = defineModel<boolean>('open', { required: true })
 
 const services = useServices()
 const dictVersion = useDictVersion(DICT_NAMES)
@@ -104,9 +104,9 @@ async function loadFacets(): Promise<void> {
 }
 
 watch(
-  [() => props.open, dictVersion],
-  ([open]) => {
-    if (open) {
+  [open, dictVersion],
+  ([isOpen]) => {
+    if (isOpen) {
       void loadFacets()
     }
   },
@@ -181,7 +181,7 @@ function reset(): void {
 </script>
 
 <template>
-  <BottomSheet :open="open" title="筛选" @update:open="(value) => emit('update:open', value)">
+  <BottomSheet v-model:open="open" title="筛选">
     <div class="flex flex-col gap-5 pb-2">
       <section class="flex items-center justify-between gap-3 rounded-xl bg-secondary/70 px-3 py-2">
         <div class="min-w-0">
@@ -220,7 +220,7 @@ function reset(): void {
         <button
           type="button"
           class="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
-          @click="emit('update:open', false)"
+          @click="open = false"
         >
           完成
         </button>

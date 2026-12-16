@@ -73,10 +73,6 @@ function confirm(): void {
   open.value = false
 }
 
-function onSheetOpen(value: boolean): void {
-  open.value = value
-}
-
 // 选择器实例挂载与清理
 const pickerHost = useTemplateRef<HTMLElement>('pickerHost')
 let picker: PickerElement | null = null
@@ -138,7 +134,7 @@ onBeforeUnmount(() => {
       <span class="font-mono text-sm uppercase text-foreground">{{ current }}</span>
     </button>
 
-    <BottomSheet :open="open" :title="label" @update:open="onSheetOpen">
+    <BottomSheet v-model:open="open" :title="label">
       <div class="flex flex-col gap-4 pb-2">
         <div ref="pickerHost" class="overflow-hidden rounded-2xl bg-secondary p-2" />
 

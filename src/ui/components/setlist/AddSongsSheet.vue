@@ -6,30 +6,24 @@ import FormField from '@/ui/components/FormField.vue'
 import TextField from '@/ui/components/TextField.vue'
 import { parseSongTitles } from '@/domain/setlist'
 
-const props = defineProps<{ open: boolean }>()
+const open = defineModel<boolean>('open', { required: true })
 
-const emit = defineEmits<{
-  'update:open': [value: boolean]
-  submit: [text: string]
-}>()
+const emit = defineEmits<{ submit: [text: string] }>()
 
 const text = ref('')
 const error = ref<string | null>(null)
 const inputId = useId()
 const parsedCount = computed(() => parseSongTitles(text.value).length)
 
-watch(
-  () => props.open,
-  (open) => {
-    if (open) {
-      text.value = ''
-      error.value = null
-    }
-  },
-)
+watch(open, (isOpen) => {
+  if (isOpen) {
+    text.value = ''
+    error.value = null
+  }
+})
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -38,16 +32,15 @@ function confirm(): void {
     return
   }
   emit('submit', text.value)
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
   <BottomSheet
-    :open="open"
+    v-model:open="open"
     title="添加歌曲"
     description="批量输入歌名，支持英文逗号、中文逗号、顿号、正/全角斜杠与换行分隔"
-    @update:open="emit('update:open', $event)"
   >
     <form class="flex flex-col gap-3 pb-2" novalidate @submit.prevent="confirm">
       <FormField label="歌曲名称" :for-id="inputId" :error="error ?? undefined">

@@ -3,20 +3,19 @@ import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 
 import IconButton from '@/ui/components/IconButton.vue'
 
-const props = defineProps<{
-  open: boolean
+defineProps<{
   title?: string
   description?: string
 }>()
 
-const emit = defineEmits<{ 'update:open': [value: boolean] }>()
+const open = defineModel<boolean>('open', { required: true })
 
 const panel = useTemplateRef<HTMLElement>('panel')
 let previousFocus: HTMLElement | null = null
 let keydownAttached = false
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -38,7 +37,7 @@ function focusableElements(): HTMLElement[] {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) {
+  if (!open.value) {
     return
   }
   if (event.key === 'Escape') {
@@ -82,34 +81,31 @@ function detach(): void {
   keydownAttached = false
 }
 
-watch(
-  () => props.open,
-  async (open) => {
-    if (open) {
-      const active = document.activeElement
-      previousFocus = active instanceof HTMLElement ? active : null
-      document.body.style.overflow = 'hidden'
-      if (!keydownAttached) {
-        document.addEventListener('keydown', onKeydown, true)
-        keydownAttached = true
-      }
-      await nextTick()
-      panel.value?.focus()
-    } else {
-      detach()
-      document.body.style.overflow = ''
-      const target = previousFocus
-      previousFocus = null
-      if (target && document.contains(target)) {
-        target.focus()
-      }
+watch(open, async (isOpen) => {
+  if (isOpen) {
+    const active = document.activeElement
+    previousFocus = active instanceof HTMLElement ? active : null
+    document.body.style.overflow = 'hidden'
+    if (!keydownAttached) {
+      document.addEventListener('keydown', onKeydown, true)
+      keydownAttached = true
     }
-  },
-)
+    await nextTick()
+    panel.value?.focus()
+  } else {
+    detach()
+    document.body.style.overflow = ''
+    const target = previousFocus
+    previousFocus = null
+    if (target && document.contains(target)) {
+      target.focus()
+    }
+  }
+})
 
 onBeforeUnmount(() => {
   detach()
-  if (props.open) {
+  if (open.value) {
     document.body.style.overflow = ''
   }
 })

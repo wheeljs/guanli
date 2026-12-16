@@ -7,13 +7,13 @@ import { buildSongLibrary, type SongLibraryEntry } from '@/domain/setlist'
 import type { Show } from '@/domain/types'
 
 const props = defineProps<{
-  open: boolean
   shows: Show[]
   loading: boolean
 }>()
 
+const open = defineModel<boolean>('open', { required: true })
+
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   submit: [entries: SongLibraryEntry[]]
 }>()
 
@@ -34,17 +34,14 @@ const filtered = computed(() => {
   )
 })
 
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return
-    }
-    keyword.value = ''
-    selectedTitles.value = []
-    error.value = null
-  },
-)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    return
+  }
+  keyword.value = ''
+  selectedTitles.value = []
+  error.value = null
+})
 
 function toggleEntry(title: string): void {
   if (selectedTitles.value.includes(title)) {
@@ -55,7 +52,7 @@ function toggleEntry(title: string): void {
 }
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -65,16 +62,15 @@ function confirm(): void {
   }
   const entries = library.value.filter((entry) => selectedTitles.value.includes(entry.title))
   emit('submit', entries)
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
   <BottomSheet
-    :open="open"
+    v-model:open="open"
     title="复用歌曲"
     description="从全库歌曲候选中多选追加到未分配区；歌名按出现次数排序"
-    @update:open="emit('update:open', $event)"
   >
     <div class="flex flex-col gap-3 pb-2">
       <p v-if="loading" role="status" class="py-8 text-center text-sm text-muted-foreground">

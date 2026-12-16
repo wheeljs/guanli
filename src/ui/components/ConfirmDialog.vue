@@ -3,7 +3,6 @@ import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
-    open: boolean
     title: string
     message: string
     confirmText?: string
@@ -14,10 +13,9 @@ const props = withDefaults(
   { confirmText: '确定', cancelText: '取消', destructive: false, loading: false },
 )
 
-const emit = defineEmits<{
-  'update:open': [value: boolean]
-  confirm: []
-}>()
+const emit = defineEmits<{ confirm: [] }>()
+
+const open = defineModel<boolean>('open', { required: true })
 
 const panel = useTemplateRef<HTMLElement>('panel')
 let previousFocus: HTMLElement | null = null
@@ -27,11 +25,11 @@ function close(): void {
   if (props.loading) {
     return
   }
-  emit('update:open', false)
+  open.value = false
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) {
+  if (!open.value) {
     return
   }
   if (event.key === 'Escape') {
@@ -41,31 +39,28 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-watch(
-  () => props.open,
-  async (open) => {
-    if (open) {
-      const active = document.activeElement
-      previousFocus = active instanceof HTMLElement ? active : null
-      if (!keydownAttached) {
-        document.addEventListener('keydown', onKeydown, true)
-        keydownAttached = true
-      }
-      await nextTick()
-      panel.value?.focus()
-    } else {
-      if (keydownAttached) {
-        document.removeEventListener('keydown', onKeydown, true)
-        keydownAttached = false
-      }
-      const target = previousFocus
-      previousFocus = null
-      if (target && document.contains(target)) {
-        target.focus()
-      }
+watch(open, async (isOpen) => {
+  if (isOpen) {
+    const active = document.activeElement
+    previousFocus = active instanceof HTMLElement ? active : null
+    if (!keydownAttached) {
+      document.addEventListener('keydown', onKeydown, true)
+      keydownAttached = true
     }
-  },
-)
+    await nextTick()
+    panel.value?.focus()
+  } else {
+    if (keydownAttached) {
+      document.removeEventListener('keydown', onKeydown, true)
+      keydownAttached = false
+    }
+    const target = previousFocus
+    previousFocus = null
+    if (target && document.contains(target)) {
+      target.focus()
+    }
+  }
+})
 
 onBeforeUnmount(() => {
   if (keydownAttached) {

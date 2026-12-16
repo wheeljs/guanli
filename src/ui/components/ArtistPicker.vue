@@ -303,7 +303,7 @@ async function confirmDelete(): Promise<void> {
     <AppIcon name="chevron-right" class="shrink-0 text-xs text-muted-foreground" />
   </button>
 
-  <BottomSheet :open="open" :title="sheetTitle" @update:open="open = $event">
+  <BottomSheet v-model:open="open" :title="sheetTitle">
     <!-- 选择视图 -->
     <div v-if="view === 'select'" class="flex flex-col gap-3 pb-2">
       <div class="flex items-center gap-2 rounded-xl bg-secondary px-3">

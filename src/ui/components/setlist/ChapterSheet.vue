@@ -6,15 +6,13 @@ import FormField from '@/ui/components/FormField.vue'
 import TextField from '@/ui/components/TextField.vue'
 
 const props = defineProps<{
-  open: boolean
   mode: 'add' | 'rename'
   initialTitle: string
 }>()
 
-const emit = defineEmits<{
-  'update:open': [value: boolean]
-  submit: [title: string]
-}>()
+const open = defineModel<boolean>('open', { required: true })
+
+const emit = defineEmits<{ submit: [title: string] }>()
 
 const title = ref('')
 const error = ref<string | null>(null)
@@ -25,18 +23,15 @@ const hint = computed(() =>
   props.mode === 'add' ? '留空时自动按“第 N 章”命名' : '改名不会影响章节内歌曲',
 )
 
-watch(
-  () => props.open,
-  (open) => {
-    if (open) {
-      title.value = props.initialTitle
-      error.value = null
-    }
-  },
-)
+watch(open, (isOpen) => {
+  if (isOpen) {
+    title.value = props.initialTitle
+    error.value = null
+  }
+})
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -46,12 +41,12 @@ function confirm(): void {
     return
   }
   emit('submit', trimmed)
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
-  <BottomSheet :open="open" :title="sheetTitle" @update:open="emit('update:open', $event)">
+  <BottomSheet v-model:open="open" :title="sheetTitle">
     <form class="flex flex-col gap-3 pb-2" novalidate @submit.prevent="confirm">
       <FormField label="章节名称" :for-id="inputId" :hint="hint" :error="error ?? undefined">
         <TextField

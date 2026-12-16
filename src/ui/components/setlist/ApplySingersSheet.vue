@@ -7,13 +7,13 @@ import BottomSheet from '@/ui/components/BottomSheet.vue'
 import { useDictList } from '@/ui/composables/use-dict'
 
 const props = defineProps<{
-  open: boolean
   unassignedCount: number
   totalCount: number
 }>()
 
+const open = defineModel<boolean>('open', { required: true })
+
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   submit: [payload: { scope: 'unassigned' | 'all'; singers: string[] }]
 }>()
 
@@ -38,20 +38,17 @@ const scopeOptions = computed<{ value: 'unassigned' | 'all'; label: string; coun
   ],
 )
 
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return
-    }
-    scope.value = 'all'
-    selectedArtistIds.value = []
-    error.value = null
-  },
-)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    return
+  }
+  scope.value = 'all'
+  selectedArtistIds.value = []
+  error.value = null
+})
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -60,16 +57,15 @@ function confirm(): void {
     return
   }
   emit('submit', { scope: scope.value, singers: selectedSingers.value.slice() })
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
   <BottomSheet
-    :open="open"
+    v-model:open="open"
     title="一键填入歌手"
     description="如选择团队，则无需选择团队成员，以免重复统计"
-    @update:open="emit('update:open', $event)"
   >
     <div class="flex flex-col gap-4 pb-2">
       <div class="flex flex-col gap-1.5">

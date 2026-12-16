@@ -7,15 +7,15 @@ import FormField from '@/ui/components/FormField.vue'
 import type { Chapter, Song } from '@/domain/types'
 
 const props = defineProps<{
-  open: boolean
   chapters: Chapter[]
   songs: Song[]
   defaultChapterId: string | null
   defaultSelectedIds: string[]
 }>()
 
+const open = defineModel<boolean>('open', { required: true })
+
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   submit: [payload: { chapterId: string; songIds: string[] }]
 }>()
 
@@ -30,16 +30,13 @@ const allSelected = computed(
   () => props.songs.length > 0 && selectedIds.value.length === props.songs.length,
 )
 
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return
-    }
-    selectedChapterId.value = props.defaultChapterId ?? props.chapters[0]?.id ?? ''
-    selectedIds.value = props.defaultSelectedIds.slice()
-  },
-)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    return
+  }
+  selectedChapterId.value = props.defaultChapterId ?? props.chapters[0]?.id ?? ''
+  selectedIds.value = props.defaultSelectedIds.slice()
+})
 
 function locationLabel(chapterId: string | null): string {
   if (chapterId === null) {
@@ -61,7 +58,7 @@ function toggleAll(): void {
 }
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -69,16 +66,15 @@ function confirm(): void {
     return
   }
   emit('submit', { chapterId: selectedChapterId.value, songIds: selectedIds.value.slice() })
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
   <BottomSheet
-    :open="open"
+    v-model:open="open"
     title="分配歌曲"
     description="把选中的歌曲移动到目标章节末尾；已在其他章节的歌曲会被移走"
-    @update:open="emit('update:open', $event)"
   >
     <div class="flex flex-col gap-4 pb-2">
       <FormField label="目标章节" :for-id="chapterSelectId">

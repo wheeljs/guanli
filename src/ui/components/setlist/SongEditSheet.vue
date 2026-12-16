@@ -7,12 +7,12 @@ import TextField from '@/ui/components/TextField.vue'
 import type { Song } from '@/domain/types'
 
 const props = defineProps<{
-  open: boolean
   song: Song | null
 }>()
 
+const open = defineModel<boolean>('open', { required: true })
+
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   submit: [payload: { title: string; singers: string[] }]
 }>()
 
@@ -24,17 +24,14 @@ const error = ref<string | null>(null)
 
 const sheetTitle = computed(() => (props.song ? `编辑歌曲「${props.song.title}」` : '编辑歌曲'))
 
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return
-    }
-    title.value = props.song?.title ?? ''
-    singersText.value = props.song?.singers.join('、') ?? ''
-    error.value = null
-  },
-)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    return
+  }
+  title.value = props.song?.title ?? ''
+  singersText.value = props.song?.singers.join('、') ?? ''
+  error.value = null
+})
 
 function parseSingers(text: string): string[] {
   const seen = new Set<string>()
@@ -51,7 +48,7 @@ function parseSingers(text: string): string[] {
 }
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -61,12 +58,12 @@ function confirm(): void {
     return
   }
   emit('submit', { title: trimmed, singers: parseSingers(singersText.value) })
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
-  <BottomSheet :open="open" :title="sheetTitle" @update:open="emit('update:open', $event)">
+  <BottomSheet v-model:open="open" :title="sheetTitle">
     <form class="flex flex-col gap-3 pb-2" novalidate @submit.prevent="confirm">
       <FormField label="歌名" :for-id="titleId" :error="error ?? undefined">
         <TextField :id="titleId" v-model="title" :maxlength="80" :aria-invalid="Boolean(error)" />

@@ -10,14 +10,14 @@ import type { ChipOption } from '@/ui/components/chip-option'
 import type { Show } from '@/domain/types'
 
 const props = defineProps<{
-  open: boolean
   shows: Show[]
   excludeShowId: string | null
   loading: boolean
 }>()
 
+const open = defineModel<boolean>('open', { required: true })
+
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   submit: [payload: { source: Show; mode: 'append' | 'replace' }]
 }>()
 
@@ -37,17 +37,14 @@ const selectedSource = computed(
   () => sources.value.find((show) => show.id === selectedSourceId.value) ?? null,
 )
 
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return
-    }
-    selectedSourceId.value = null
-    mode.value = 'append'
-    error.value = null
-  },
-)
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    return
+  }
+  selectedSourceId.value = null
+  mode.value = 'append'
+  error.value = null
+})
 
 function setMode(value: string | number): void {
   mode.value = value === 'replace' ? 'replace' : 'append'
@@ -55,7 +52,7 @@ function setMode(value: string | number): void {
 }
 
 function close(): void {
-  emit('update:open', false)
+  open.value = false
 }
 
 function confirm(): void {
@@ -65,16 +62,15 @@ function confirm(): void {
     return
   }
   emit('submit', { source, mode: mode.value })
-  emit('update:open', false)
+  open.value = false
 }
 </script>
 
 <template>
   <BottomSheet
-    :open="open"
+    v-model:open="open"
     title="复用歌单"
     description="从本机已有演出复制其章节与歌曲，不会修改来源演出"
-    @update:open="emit('update:open', $event)"
   >
     <div class="flex flex-col gap-4 pb-2">
       <p v-if="loading" role="status" class="py-8 text-center text-sm text-muted-foreground">

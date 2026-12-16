@@ -27,27 +27,24 @@ const FIXED_LABELS: Record<string, string> = {
 }
 
 const props = defineProps<{
-  open: boolean
   settings: Settings
 }>()
 
 const emit = defineEmits<{
-  'update:open': [value: boolean]
   'update:settings': [value: Settings]
 }>()
+
+const open = defineModel<boolean>('open', { required: true })
 
 const services = useServices()
 const { items: statusItems } = useDictList('showStatus', { includeHidden: true })
 const chipBar = ref<ChipBarItem[]>(normalizeChipBar(props.settings.chipBar))
 
-watch(
-  () => props.open,
-  (open) => {
-    if (open) {
-      chipBar.value = normalizeChipBar(props.settings.chipBar)
-    }
-  },
-)
+watch(open, (isOpen) => {
+  if (isOpen) {
+    chipBar.value = normalizeChipBar(props.settings.chipBar)
+  }
+})
 
 function labelOf(item: ChipBarItem): string {
   if (item.kind === 'status' && item.statusEnumId) {
@@ -92,11 +89,7 @@ function addStatus(statusEnumId: string): void {
 </script>
 
 <template>
-  <BottomSheet
-    :open="open"
-    title="快捷状态条配置"
-    @update:open="(value) => emit('update:open', value)"
-  >
+  <BottomSheet v-model:open="open" title="快捷状态条配置">
     <div class="flex flex-col gap-4 pb-2">
       <p class="text-xs leading-relaxed text-muted-foreground">
         勾选要显示在首页的快捷状态条，并可用上移 / 下移调整顺序。
@@ -162,7 +155,7 @@ function addStatus(statusEnumId: string): void {
       <button
         type="button"
         class="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
-        @click="emit('update:open', false)"
+        @click="open = false"
       >
         完成
       </button>
