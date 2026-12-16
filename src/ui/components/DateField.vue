@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useTemplateRef } from 'vue'
 
 import IconButton from '@/ui/components/IconButton.vue'
 
@@ -17,7 +17,7 @@ withDefaults(
 // 'YYYY-MM-DD'，空串表示未选
 const model = defineModel<string>({ required: true })
 
-const inputRef = ref<HTMLInputElement | null>(null)
+const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
 
 function clear(): void {
   model.value = ''

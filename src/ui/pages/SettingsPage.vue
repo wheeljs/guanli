@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useServices } from '@/app/providers'
@@ -180,7 +180,7 @@ async function exportZip(): Promise<void> {
 }
 
 // ZIP 导入
-const importInput = ref<HTMLInputElement | null>(null)
+const importInput = useTemplateRef<HTMLInputElement>('importInput')
 const importSheetOpen = ref(false)
 const importMode = ref<ImportMode>('merge')
 const pendingImportFile = ref<File | null>(null)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 
 import AppIcon from '@/ui/components/AppIcon.vue'
 import IconButton from '@/ui/components/IconButton.vue'
@@ -17,7 +17,7 @@ const props = defineProps<{
 const model = defineModel<MediaRef | null>({ required: true })
 
 const services = useServices()
-const inputRef = ref<HTMLInputElement | null>(null)
+const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
 const busy = ref(false)
 const error = ref<string | null>(null)
 

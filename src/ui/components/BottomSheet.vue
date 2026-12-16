@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 
 import IconButton from '@/ui/components/IconButton.vue'
 
@@ -11,7 +11,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
-const panel = ref<HTMLElement | null>(null)
+const panel = useTemplateRef<HTMLElement>('panel')
 let previousFocus: HTMLElement | null = null
 let keydownAttached = false
 

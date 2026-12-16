@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import 'vanilla-colorful/hex-color-picker.js'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 
@@ -78,7 +78,7 @@ function onSheetOpen(value: boolean): void {
 }
 
 // 选择器实例挂载与清理
-const pickerHost = ref<HTMLElement | null>(null)
+const pickerHost = useTemplateRef<HTMLElement>('pickerHost')
 let picker: PickerElement | null = null
 
 function handlePickerChange(event: Event): void {
