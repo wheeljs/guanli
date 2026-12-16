@@ -14,7 +14,6 @@ import ShowEditorPage from '@/ui/pages/ShowEditorPage.vue'
 import ShowListPage from '@/ui/pages/ShowListPage.vue'
 import TrashPage from '@/ui/pages/TrashPage.vue'
 
-
 let seq = 0
 const layers: LocalDataLayer[] = []
 const wrappers: { unmount(): void }[] = []
