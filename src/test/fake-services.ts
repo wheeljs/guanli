@@ -7,7 +7,7 @@ import type { ShowCardVM } from '@/data/ports/show'
 import type { SettingsRepository } from '@/data/ports/settings'
 import type { MediaRepository } from '@/data/ports/media'
 import type { CatalogExporter } from '@/data/ports/export'
-import type { Settings } from '@/domain/types'
+import type { Settings, Show } from '@/domain/types'
 import { defaultChipBar } from '@/domain/chips'
 import { defaultFilterCriteria, type Facets } from '@/domain/filter'
 import { defaultFieldConfig } from '@/domain/fields'
@@ -207,6 +207,8 @@ export interface FakeServicesOptions {
   trashCards?: ShowCardVM[]
   settings?: Partial<Omit<Settings, 'key'>>
   dict?: FakeDictService
+  /** shows.listAll() 的返回（复用歌单 / 复用歌曲候选） */
+  shows?: Show[]
 }
 
 export interface FakeServicesBag extends AppServices {
@@ -220,6 +222,7 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
   const dict = options.dict ?? new FakeDictService()
   const cards = options.cards ?? []
   const trashCards = options.trashCards ?? []
+  const allShows = options.shows ?? []
   let settings: Settings = createDefaultSettings(options.settings)
   const listCardsQueries: ShowQuery[] = []
   const updateCalls: { id: string; patch: Record<string, unknown> }[] = []
@@ -260,7 +263,7 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
     updateCalls,
     queries,
     shows: {
-      listAll: () => Promise.resolve([]),
+      listAll: () => Promise.resolve(allShows),
       get: () => Promise.resolve(undefined),
       create: () => Promise.reject(new Error('not implemented')),
       update: (id, patch) => {

@@ -146,4 +146,31 @@ describe('show-form 纯函数', () => {
     expect(criteria.memorial).toBe('all')
     expect(criteria.stage).toBe('all')
   })
+
+  it('歌单随表单往返：空表单为空歌单，showToForm 规范化副本，formToInput/formToPatch 原样带出', () => {
+    const empty = createEmptyShowForm({ normalStatusId: 'status-normal', currency: 'CNY' })
+    expect(empty.setlist).toEqual({ chapters: [], songs: [] })
+    expect(formToPatch(empty).setlist).toEqual({ chapters: [], songs: [] })
+
+    const show = makeShow({
+      setlist: {
+        chapters: [{ id: 'ch1', title: '第一章', order: 0 }],
+        songs: [
+          { id: 's1', title: '贝加尔湖畔', singers: ['李健'], chapterId: 'ch1', order: 0 },
+          { id: 's2', title: '传奇', singers: [], chapterId: null, order: 0 },
+        ],
+      },
+    })
+    const form = showToForm(show)
+    expect(form.setlist.songs.map((song) => song.title)).toEqual(['传奇', '贝加尔湖畔'])
+    form.setlist = {
+      ...form.setlist,
+      chapters: [...form.setlist.chapters, { id: 'ch2', title: '安可', order: 1 }],
+    }
+    expect(formToInput(form).setlist?.chapters.map((chapter) => chapter.title)).toEqual([
+      '第一章',
+      '安可',
+    ])
+    expect(formToPatch(form).setlist?.songs).toHaveLength(2)
+  })
 })

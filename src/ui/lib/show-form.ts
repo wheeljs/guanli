@@ -1,5 +1,6 @@
 import { DEFAULT_CARD_BG, DEFAULT_CARD_STYLE } from '@/domain/constants'
 import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
+import { emptySetlist, normalizeSetlist } from '@/domain/setlist'
 import type { ShowFieldKey } from '@/domain/fields'
 import type { ShowPatch, ShowInput } from '@/data/ports/show'
 import { validateShow, type ShowValidationError } from '@/domain/validation'
@@ -10,6 +11,7 @@ import type {
   ISODate,
   MediaRef,
   Money,
+  Setlist,
   Show,
 } from '@/domain/types'
 
@@ -47,6 +49,7 @@ export interface ShowFormState {
   bg: CardBg
   favoritedAt: string | null
   sourceShowId: string | null
+  setlist: Setlist
 }
 
 export interface ShowFormDefaults {
@@ -85,6 +88,7 @@ export function createEmptyShowForm(defaults: ShowFormDefaults): ShowFormState {
     bg: { ...DEFAULT_CARD_BG },
     favoritedAt: null,
     sourceShowId: null,
+    setlist: emptySetlist(),
   }
 }
 
@@ -119,6 +123,7 @@ export function showToForm(show: Show): ShowFormState {
     bg: { ...show.bg },
     favoritedAt: show.favoritedAt,
     sourceShowId: show.sourceShowId,
+    setlist: normalizeSetlist(show.setlist),
   }
 }
 
@@ -214,6 +219,7 @@ export function formToInput(form: ShowFormState): ShowInput {
     bg: { ...form.bg },
     favoritedAt: form.favoritedAt,
     sourceShowId: form.sourceShowId,
+    setlist: normalizeSetlist(form.setlist),
   }
 }
 
@@ -246,5 +252,6 @@ export function formToPatch(form: ShowFormState): ShowPatch {
     bg: input.bg ?? { ...DEFAULT_CARD_BG },
     favoritedAt: input.favoritedAt ?? null,
     sourceShowId: input.sourceShowId ?? null,
+    setlist: input.setlist ?? emptySetlist(),
   }
 }
