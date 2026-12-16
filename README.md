@@ -30,6 +30,8 @@ src/
 
 约束：`ui/**` 与 `domain/**` 不直接 import Dexie 或 `data/local/**`，数据访问一律走 `data/ports` 的异步端口。
 
+- 自动化可访问性检查：`src/app/__tests__/a11y.spec.ts` 用 `axe-core` 在 jsdom 中检查首页列表、演出详情（演出信息 / 歌单页签）、新建演出、回收站、页面字段配置与设置页的结构性规则；颜色对比度等依赖布局的规则仍需浏览器端 Lighthouse / 真机走查。
+
 ## 同步与数据说明
 
 - 数据默认只保存在本机浏览器 IndexedDB（Dexie 数据库 `guanli`）；在「首页右上角齿轮 → 设置」配置自己的 WebDAV（地址、账号、应用密码、同步目录）后才会同步。
