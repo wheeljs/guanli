@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
 import { useServices } from '@/app/providers'
 
@@ -55,7 +55,7 @@ export function useMediaUrl(hash: MaybeRefOrGetter<string | null | undefined>): 
     { immediate: true },
   )
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     sequence += 1
     revoke()
   })

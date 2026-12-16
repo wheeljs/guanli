@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref } from 'vue'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -29,7 +29,7 @@ export function usePwaInstall() {
     window.addEventListener('appinstalled', onInstalled)
   })
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
     window.removeEventListener('appinstalled', onInstalled)
   })

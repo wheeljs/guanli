@@ -1,6 +1,6 @@
 import {
-  onBeforeUnmount,
   onMounted,
+  onScopeDispose,
   ref,
   toValue,
   watch,
@@ -16,20 +16,21 @@ import type { DictName } from '@/domain/types'
  * 订阅字典版本号：仅当关注的名字发生变化时递增，供 computed / watch 重算。
  * 组件不保存全局字典表，缓存与加载都留在 DictService 内部。
  */
-export function useDictVersion(names: readonly DictName[]): Ref<number> {
+export function useDictVersion(names: MaybeRefOrGetter<readonly DictName[]>): Ref<number> {
   const { dict } = useServices()
   const version = ref(0)
   let unsubscribe: (() => void) | null = null
 
   onMounted(() => {
     unsubscribe = dict.onChange((changed) => {
-      if (changed.some((name) => names.includes(name))) {
+      const watched = toValue(names)
+      if (changed.some((name) => watched.includes(name))) {
         version.value += 1
       }
     })
   })
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     unsubscribe?.()
     unsubscribe = null
   })
@@ -44,23 +45,23 @@ export interface UseDictListResult {
   reload: () => Promise<void>
 }
 
-/** 异步字典候选列表；options 变化或字典版本变化时自动重新加载 */
+/** 异步字典候选列表；字典名、options 或字典版本变化时自动重新加载 */
 export function useDictList(
-  name: DictName,
+  name: MaybeRefOrGetter<DictName>,
   options: MaybeRefOrGetter<DictListOptions> = {},
 ): UseDictListResult {
   const { dict } = useServices()
   const items = ref<DictItem[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const version = useDictVersion([name])
+  const version = useDictVersion(() => [toValue(name)])
   let sequence = 0
 
   async function reload(): Promise<void> {
     const current = ++sequence
     loading.value = true
     try {
-      const result = await dict.list(name, toValue(options))
+      const result = await dict.list(toValue(name), toValue(options))
       if (current !== sequence) {
         return
       }
@@ -78,7 +79,7 @@ export function useDictList(
   }
 
   watch(
-    [() => JSON.stringify(toValue(options) ?? {}), version],
+    [() => toValue(name), () => JSON.stringify(toValue(options) ?? {}), version],
     () => {
       void reload()
     },
@@ -93,20 +94,20 @@ export interface UseDictItemResult {
   loading: Ref<boolean>
 }
 
-/** 单点解析字典项（整条 DictItem，不止 label）；id 或字典版本变化时重算 */
+/** 单点解析字典项（整条 DictItem，不止 label）；字典名、id 或字典版本变化时重算 */
 export function useDictItem(
-  name: DictName,
+  name: MaybeRefOrGetter<DictName>,
   id: MaybeRefOrGetter<string | null | undefined>,
 ): UseDictItemResult {
   const { dict } = useServices()
   const item = ref<DictItem | undefined>(undefined)
   const loading = ref(false)
-  const version = useDictVersion([name])
+  const version = useDictVersion(() => [toValue(name)])
   let sequence = 0
 
   watch(
-    [() => toValue(id), version],
-    async ([value]) => {
+    [() => toValue(name), () => toValue(id), version],
+    async ([dictName, value]) => {
       const current = ++sequence
       if (!value) {
         item.value = undefined
@@ -115,7 +116,7 @@ export function useDictItem(
       }
       loading.value = true
       try {
-        const result = await dict.resolve(name, value)
+        const result = await dict.resolve(dictName, value)
         if (current === sequence) {
           item.value = result
         }

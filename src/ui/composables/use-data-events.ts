@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onMounted, onScopeDispose } from 'vue'
 
 import { useServices } from '@/app/providers'
 
@@ -16,7 +16,7 @@ export function useDataChanged(callback: () => void | Promise<void>): void {
     })
   })
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     unsubscribe?.()
     unsubscribe = null
   })

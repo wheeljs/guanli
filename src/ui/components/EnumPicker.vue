@@ -38,7 +38,7 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 
 const services = useServices()
-const { items } = useDictList(props.name, { includeHidden: true })
+const { items } = useDictList(() => props.name, { includeHidden: true })
 
 // 弹层打开与选项选择
 const open = ref(false)
