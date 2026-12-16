@@ -27,11 +27,21 @@ const text = ref(minorToInputString(props.modelValue))
 const error = ref<string | null>(null)
 const sheetOpen = ref(false)
 
+/** 当前输入文本与外部金额语义一致时无需覆盖文本（避免输入 “2” 被立刻改写成 “2.00”） */
+function textMatchesMoney(money: Money | null): boolean {
+  if (!money) return text.value.trim() === ''
+  if (money.currency !== currency.value) return false
+  return parseAmountToMinor(text.value, currency.value) === money.amountMinor
+}
+
 watch(
   () => props.modelValue,
   (money) => {
-    const next = minorToInputString(money)
-    if (next !== text.value) text.value = next
+    if (textMatchesMoney(money)) {
+      if (money) currency.value = money.currency
+      return
+    }
+    text.value = minorToInputString(money)
     if (money) currency.value = money.currency
   },
   { deep: true },
