@@ -25,8 +25,6 @@ const FIELD_TITLES: Record<EnumField, string> = {
 const props = withDefaults(
   defineProps<{
     name: EnumField
-    /** 单选或已选 id 列表；单选模式也使用数组（长度 ≤ 1） */
-    modelValue: string[]
     multiple?: boolean
     clearable?: boolean
     placeholder?: string
@@ -35,7 +33,8 @@ const props = withDefaults(
   { multiple: false, clearable: true, placeholder: '请选择或输入新选项' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
+// 单选或已选 id 列表；单选模式也使用数组（长度 ≤ 1）
+const model = defineModel<string[]>({ required: true })
 
 const services = useServices()
 const { items } = useDictList(() => props.name, { includeHidden: true })
@@ -47,7 +46,7 @@ const view = ref<'select' | 'manage'>('select')
 const managingId = ref<string | null>(null)
 const title = computed(() => FIELD_TITLES[props.name])
 
-const selectedSet = computed(() => new Set(props.modelValue))
+const selectedSet = computed(() => new Set(model.value))
 const keywordTrimmed = computed(() => keyword.value.trim())
 const candidates = computed(() => {
   const kw = keywordTrimmed.value.toLowerCase()
@@ -62,7 +61,7 @@ const exactExists = computed(() => {
 })
 const canCreate = computed(() => keywordTrimmed.value.length > 0 && !exactExists.value)
 const selectedLabels = computed(() =>
-  props.modelValue.map((id) => items.value.find((item) => item.id === id)?.label ?? '已删除项'),
+  model.value.map((id) => items.value.find((item) => item.id === id)?.label ?? '已删除项'),
 )
 
 function openSheet(): void {
@@ -76,17 +75,17 @@ function openSheet(): void {
 function selectItem(item: DictItem): void {
   if (props.multiple) {
     const next = selectedSet.value.has(item.id)
-      ? props.modelValue.filter((id) => id !== item.id)
-      : [...props.modelValue, item.id]
-    emit('update:modelValue', next)
+      ? model.value.filter((id) => id !== item.id)
+      : [...model.value, item.id]
+    model.value = next
     return
   }
-  emit('update:modelValue', [item.id])
+  model.value = [item.id]
   open.value = false
 }
 
 function clearSelection(): void {
-  emit('update:modelValue', [])
+  model.value = []
   if (!props.multiple) {
     open.value = false
   }
@@ -119,11 +118,11 @@ async function createNew(): Promise<void> {
     }
     keyword.value = ''
     if (props.multiple) {
-      if (!props.modelValue.includes(item.id)) {
-        emit('update:modelValue', [...props.modelValue, item.id])
+      if (!model.value.includes(item.id)) {
+        model.value = [...model.value, item.id]
       }
     } else {
-      emit('update:modelValue', [item.id])
+      model.value = [item.id]
       open.value = false
     }
   } catch (err) {
@@ -211,10 +210,7 @@ async function confirmDelete(): Promise<void> {
   try {
     const result = await services.dict.remove(props.name, target.id)
     pendingDelete.value = null
-    emit(
-      'update:modelValue',
-      props.modelValue.filter((id) => id !== target.id),
-    )
+    model.value = model.value.filter((id) => id !== target.id)
     showToast(
       result.affectedShows > 0
         ? `已删除「${target.label}」，并从 ${result.affectedShows} 场演出中移除引用`
@@ -331,7 +327,7 @@ async function confirmDelete(): Promise<void> {
 
       <div class="flex items-center gap-3 pt-1">
         <button
-          v-if="clearable && modelValue.length > 0"
+          v-if="clearable && model.length > 0"
           type="button"
           class="min-h-11 flex-1 rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground active:bg-secondary/70"
           @click="clearSelection"

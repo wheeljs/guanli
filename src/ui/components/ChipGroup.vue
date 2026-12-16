@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import type { ChipOption } from './chip-option'
 
-const props = defineProps<{
-  modelValue: string | number
+defineProps<{
   options: readonly ChipOption[]
   groupLabel: string
 }>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
+const model = defineModel<string | number>({ required: true })
 
 function isActive(value: string | number): boolean {
-  return props.modelValue === value
+  return model.value === value
+}
+
+function select(value: string | number): void {
+  model.value = value
 }
 </script>
 
@@ -27,7 +30,7 @@ function isActive(value: string | number): boolean {
           ? 'bg-primary text-primary-foreground'
           : 'bg-secondary text-secondary-foreground active:bg-secondary/70'
       "
-      @click="emit('update:modelValue', option.value)"
+      @click="select(option.value)"
     >
       {{ option.label }}
     </button>

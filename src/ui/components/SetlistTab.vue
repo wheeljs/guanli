@@ -38,28 +38,27 @@ import {
 import { errorMessage } from '@/ui/lib/errors'
 import type { Chapter, Setlist, Show, Song } from '@/domain/types'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
-    modelValue: Setlist
     /** 当前演出 id（编辑态）；复用歌单时排除自身 */
     showId?: string | null
   }>(),
   { showId: null },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: Setlist] }>()
+const model = defineModel<Setlist>({ required: true })
 
 const services = useServices()
 
 // 歌单派生视图
-const chapters = computed(() => listChapters(props.modelValue))
-const unassigned = computed(() => listUnassignedSongs(props.modelValue))
-const totalSongs = computed(() => props.modelValue.songs.length)
+const chapters = computed(() => listChapters(model.value))
+const unassigned = computed(() => listUnassignedSongs(model.value))
+const totalSongs = computed(() => model.value.songs.length)
 const isCompletelyEmpty = computed(() => chapters.value.length === 0 && totalSongs.value === 0)
 const songsByChapter = computed(() => {
   const map = new Map<string, Song[]>()
   for (const chapter of chapters.value) {
-    map.set(chapter.id, listChapterSongs(props.modelValue, chapter.id))
+    map.set(chapter.id, listChapterSongs(model.value, chapter.id))
   }
   return map
 })
@@ -69,7 +68,7 @@ function songsInChapter(chapterId: string): Song[] {
 }
 
 function update(next: Setlist): void {
-  emit('update:modelValue', next)
+  model.value = next
 }
 
 // 章节折叠
@@ -87,7 +86,7 @@ function toggleChapter(chapterId: string): void {
 const addSongsOpen = ref(false)
 
 function onAddSongs(text: string): void {
-  const result = addSongsFromText(props.modelValue, text)
+  const result = addSongsFromText(model.value, text)
   if (result.added.length === 0) {
     return
   }
@@ -130,17 +129,17 @@ function openRenameChapter(chapter: Chapter): void {
 
 function onChapterSubmit(title: string): void {
   if (chapterMode.value === 'rename' && chapterTarget.value) {
-    update(renameChapter(props.modelValue, chapterTarget.value.id, title))
+    update(renameChapter(model.value, chapterTarget.value.id, title))
     showToast('已重命名章节')
     return
   }
-  const result = addChapter(props.modelValue, title)
+  const result = addChapter(model.value, title)
   update(result.setlist)
   showToast(`已添加章节「${result.chapter.title}」`)
 }
 
 function onMoveChapter(chapterId: string, direction: 'up' | 'down'): void {
-  update(moveChapter(props.modelValue, chapterId, direction))
+  update(moveChapter(model.value, chapterId, direction))
 }
 
 function confirmChapterDelete(): void {
@@ -148,7 +147,7 @@ function confirmChapterDelete(): void {
   if (!chapter) {
     return
   }
-  update(removeChapter(props.modelValue, chapter.id))
+  update(removeChapter(model.value, chapter.id))
   pendingChapterDelete.value = null
   showToast(`已删除章节「${chapter.title}」`)
 }
@@ -165,7 +164,7 @@ function openAssign(chapterId: string | null): void {
 }
 
 function onAssign(payload: { chapterId: string; songIds: string[] }): void {
-  update(assignSongsToChapter(props.modelValue, payload.chapterId, payload.songIds))
+  update(assignSongsToChapter(model.value, payload.chapterId, payload.songIds))
   showToast(`已分配 ${payload.songIds.length} 首歌曲`)
 }
 
@@ -183,13 +182,13 @@ function onSongSubmit(payload: { title: string; singers: string[] }): void {
   if (!song) {
     return
   }
-  update(updateSong(props.modelValue, song.id, payload))
+  update(updateSong(model.value, song.id, payload))
   editingSong.value = null
   showToast('已保存歌曲')
 }
 
 function onRemoveSong(song: Song): void {
-  update(removeSong(props.modelValue, song.id))
+  update(removeSong(model.value, song.id))
   showToast(`已删除歌曲「${song.title}」`)
 }
 
@@ -199,13 +198,13 @@ const clearConfirmOpen = ref(false)
 
 function confirmClearUnassigned(): void {
   const count = unassigned.value.length
-  update(clearUnassigned(props.modelValue))
+  update(clearUnassigned(model.value))
   clearConfirmOpen.value = false
   showToast(`已清空 ${count} 首未分配歌曲`)
 }
 
 function onApplySingers(payload: { scope: 'unassigned' | 'all'; singers: string[] }): void {
-  const result = applySingers(props.modelValue, payload)
+  const result = applySingers(model.value, payload)
   update(result.setlist)
   showToast(
     result.updatedCount > 0 ? `已为 ${result.updatedCount} 首歌曲填入歌手` : '没有需要更新的歌曲',
@@ -247,7 +246,7 @@ function onReuseSetlist(payload: { source: Show; mode: 'append' | 'replace' }): 
   const next =
     payload.mode === 'replace'
       ? cloneSetlist(payload.source.setlist)
-      : appendSetlist(props.modelValue, payload.source.setlist)
+      : appendSetlist(model.value, payload.source.setlist)
   update(next)
   showToast(
     payload.mode === 'replace'
@@ -258,7 +257,7 @@ function onReuseSetlist(payload: { source: Show; mode: 'append' | 'replace' }): 
 
 function onReuseSongs(entries: SongLibraryEntry[]): void {
   const result = addSongs(
-    props.modelValue,
+    model.value,
     entries.map((entry) => ({ title: entry.title, singers: entry.singers })),
   )
   if (result.added.length === 0) {
@@ -478,7 +477,7 @@ function onReuseSongs(entries: SongLibraryEntry[]): void {
     <AssignSongsSheet
       v-model:open="assignOpen"
       :chapters="chapters"
-      :songs="modelValue.songs"
+      :songs="model.songs"
       :default-chapter-id="assignChapterId"
       :default-selected-ids="assignSelectedIds"
       @submit="onAssign"

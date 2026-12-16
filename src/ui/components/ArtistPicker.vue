@@ -14,8 +14,6 @@ import type { ArtistMember } from '@/domain/types'
 
 const props = withDefaults(
   defineProps<{
-    /** 已选艺人 id 列表；单选模式也使用数组（长度 ≤ 1） */
-    modelValue: string[]
     multiple?: boolean
     placeholder?: string
     ariaLabel?: string
@@ -23,7 +21,8 @@ const props = withDefaults(
   { multiple: false, placeholder: '请选择或输入艺人' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
+// 已选艺人 id 列表；单选模式也使用数组（长度 ≤ 1）
+const model = defineModel<string[]>({ required: true })
 
 const services = useServices()
 const { items } = useDictList('artist', { includeHidden: true })
@@ -35,7 +34,7 @@ const view = ref<'select' | 'edit'>('select')
 const editId = ref<string | null>(null)
 const title = computed(() => (props.multiple ? '选择艺人' : '艺人'))
 
-const selectedSet = computed(() => new Set(props.modelValue))
+const selectedSet = computed(() => new Set(model.value))
 const keywordTrimmed = computed(() => keyword.value.trim())
 const candidates = computed(() => {
   const kw = keywordTrimmed.value.toLowerCase()
@@ -52,7 +51,7 @@ const exactExists = computed(() => {
 })
 const canCreate = computed(() => keywordTrimmed.value.length > 0 && !exactExists.value)
 const selectedLabels = computed(() =>
-  props.modelValue.map((id) => {
+  model.value.map((id) => {
     const item = items.value.find((entry) => entry.id === id)
     if (!item) {
       return '已删除项'
@@ -78,17 +77,17 @@ function openSheet(): void {
 function selectItem(item: DictItem): void {
   if (props.multiple) {
     const next = selectedSet.value.has(item.id)
-      ? props.modelValue.filter((id) => id !== item.id)
-      : [...props.modelValue, item.id]
-    emit('update:modelValue', next)
+      ? model.value.filter((id) => id !== item.id)
+      : [...model.value, item.id]
+    model.value = next
     return
   }
-  emit('update:modelValue', [item.id])
+  model.value = [item.id]
   open.value = false
 }
 
 function clearSelection(): void {
-  emit('update:modelValue', [])
+  model.value = []
   if (!props.multiple) {
     open.value = false
   }
@@ -112,11 +111,11 @@ async function createNew(): Promise<void> {
     }
     keyword.value = ''
     if (props.multiple) {
-      if (!props.modelValue.includes(item.id)) {
-        emit('update:modelValue', [...props.modelValue, item.id])
+      if (!model.value.includes(item.id)) {
+        model.value = [...model.value, item.id]
       }
     } else {
-      emit('update:modelValue', [item.id])
+      model.value = [item.id]
       open.value = false
     }
   } catch (err) {
@@ -270,10 +269,7 @@ async function confirmDelete(): Promise<void> {
   try {
     const result = await services.dict.remove('artist', target.id)
     pendingDelete.value = null
-    emit(
-      'update:modelValue',
-      props.modelValue.filter((id) => id !== target.id),
-    )
+    model.value = model.value.filter((id) => id !== target.id)
     showToast(
       result.affectedShows > 0
         ? `已删除「${target.label}」，并从 ${result.affectedShows} 场演出中移除`
@@ -375,7 +371,7 @@ async function confirmDelete(): Promise<void> {
 
       <div class="flex items-center gap-3 pt-1">
         <button
-          v-if="modelValue.length > 0"
+          v-if="model.length > 0"
           type="button"
           class="min-h-11 flex-1 rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground active:bg-secondary/70"
           @click="clearSelection"

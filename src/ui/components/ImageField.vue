@@ -10,12 +10,11 @@ import type { MediaKind } from '@/data/ports/media'
 import type { MediaRef } from '@/domain/types'
 
 const props = defineProps<{
-  modelValue: MediaRef | null
   kind: MediaKind
   label: string
 }>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: MediaRef | null] }>()
+const model = defineModel<MediaRef | null>({ required: true })
 
 const services = useServices()
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -39,8 +38,8 @@ async function onFileChange(event: Event): Promise<void> {
   busy.value = true
   error.value = null
   try {
-    const ref = await services.media.save(file, props.kind)
-    emit('update:modelValue', ref)
+    const saved = await services.media.save(file, props.kind)
+    model.value = saved
   } catch (err) {
     error.value = errorMessage(err, '图片处理失败，请重试')
   } finally {
@@ -50,15 +49,15 @@ async function onFileChange(event: Event): Promise<void> {
 
 function remove(): void {
   error.value = null
-  emit('update:modelValue', null)
+  model.value = null
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-1.5">
     <div class="relative size-28 overflow-hidden rounded-xl bg-secondary">
-      <template v-if="modelValue">
-        <MediaImage :hash="modelValue.hash" :alt="`${label}预览`" class="size-full" />
+      <template v-if="model">
+        <MediaImage :hash="model.hash" :alt="`${label}预览`" class="size-full" />
         <button
           type="button"
           class="absolute inset-0 flex items-end justify-center bg-black/0 pb-1.5 text-xs font-medium text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-100 hover:opacity-100"
@@ -89,7 +88,7 @@ function remove(): void {
         <span class="text-xs">{{ busy ? '处理中…' : '添加图片' }}</span>
       </button>
       <span
-        v-if="busy && modelValue"
+        v-if="busy && model"
         class="absolute inset-0 flex items-center justify-center bg-black/50 text-xs text-white"
         role="status"
       >

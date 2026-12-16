@@ -6,17 +6,16 @@ import BottomSheet from '@/ui/components/BottomSheet.vue'
 
 type PickerElement = HTMLElement & { color: string }
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
-    /** 小写 #rrggbb */
-    modelValue: string
     label: string
     presets?: readonly string[]
   }>(),
   { presets: () => [] },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+// 小写 #rrggbb
+const model = defineModel<string>({ required: true })
 
 // 颜色值归一化
 const HEX_RE = /^#[0-9a-f]{6}$/
@@ -34,9 +33,9 @@ function normalizeHex(value: string): string | null {
 
 // 弹层与草稿
 const open = ref(false)
-const draft = ref(props.modelValue)
-const hexInput = ref(props.modelValue)
-const current = computed(() => normalizeHex(props.modelValue) ?? '#000000')
+const draft = ref(model.value)
+const hexInput = ref(model.value)
+const current = computed(() => normalizeHex(model.value) ?? '#000000')
 const hexError = computed(() => (normalizeHex(hexInput.value) ? '' : '请输入 #rrggbb 格式的颜色值'))
 
 watch(draft, (value) => {
@@ -70,7 +69,7 @@ function confirm(): void {
   if (!hex) {
     return
   }
-  emit('update:modelValue', hex)
+  model.value = hex
   open.value = false
 }
 

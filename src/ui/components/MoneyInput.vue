@@ -14,18 +14,17 @@ import type { CurrencyCode, Money } from '@/domain/types'
 
 const props = withDefaults(
   defineProps<{
-    modelValue: Money | null
     defaultCurrency?: CurrencyCode
     ariaLabel?: string
   }>(),
   { defaultCurrency: 'CNY', ariaLabel: '金额' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: Money | null] }>()
+const model = defineModel<Money | null>({ required: true })
 
 // 输入文本与外部金额保持同步
-const currency = ref<CurrencyCode>(props.modelValue?.currency ?? props.defaultCurrency)
-const text = ref(minorToInputString(props.modelValue))
+const currency = ref<CurrencyCode>(model.value?.currency ?? props.defaultCurrency)
+const text = ref(minorToInputString(model.value))
 
 /** 当前输入文本与外部金额语义一致时无需覆盖文本（避免输入 “2” 被立刻改写成 “2.00”） */
 function textMatchesMoney(money: Money | null): boolean {
@@ -39,7 +38,7 @@ function textMatchesMoney(money: Money | null): boolean {
 }
 
 watch(
-  () => props.modelValue,
+  model,
   (money) => {
     if (textMatchesMoney(money)) {
       if (money) {
@@ -58,7 +57,7 @@ watch(
 watch(
   () => props.defaultCurrency,
   (code) => {
-    if (!props.modelValue) {
+    if (!model.value) {
       currency.value = code
     }
   },
@@ -78,7 +77,7 @@ function applyText(value: string): void {
   const trimmed = value.trim()
   if (!trimmed) {
     error.value = null
-    emit('update:modelValue', null)
+    model.value = null
     return
   }
   const minor = parseAmountToMinor(trimmed, currency.value)
@@ -87,7 +86,7 @@ function applyText(value: string): void {
     return
   }
   error.value = null
-  emit('update:modelValue', { amountMinor: minor, currency: currency.value })
+  model.value = { amountMinor: minor, currency: currency.value }
 }
 
 function onInput(event: Event): void {
@@ -107,10 +106,11 @@ function chooseCurrency(code: CurrencyCode): void {
   }
   currency.value = code
   error.value = null
-  if (props.modelValue) {
-    const changed = changeCurrency(props.modelValue, code)
+  const current = model.value
+  if (current) {
+    const changed = changeCurrency(current, code)
     text.value = minorToInputString(changed)
-    emit('update:modelValue', changed)
+    model.value = changed
     return
   }
   if (parseAmountToMinor(text.value, code) !== null) {

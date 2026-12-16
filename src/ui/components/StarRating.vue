@@ -7,18 +7,17 @@ import type { IconName } from '@/ui/components/app-icons'
 
 const props = withDefaults(
   defineProps<{
-    /** 0..10 的整数半星；null 表示未评分 */
-    modelValue: number | null
     readonly?: boolean
     ariaLabel?: string
   }>(),
   { readonly: false, ariaLabel: '评分' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+// 0..10 的整数半星；null 表示未评分
+const model = defineModel<number | null>({ required: true })
 
 const STARS = [1, 2, 3, 4, 5] as const
-const value = computed(() => props.modelValue ?? 0)
+const value = computed(() => model.value ?? 0)
 
 function iconFor(star: number): IconName {
   if (value.value >= star * 2) {
@@ -38,13 +37,11 @@ function pick(halfStars: number): void {
   if (props.readonly) {
     return
   }
-  emit('update:modelValue', halfStars)
+  model.value = halfStars
 }
 
 const displayText = computed(() =>
-  props.modelValue === null || props.modelValue === 0
-    ? '未评分'
-    : `${formatHalfStars(props.modelValue)} 分`,
+  model.value === null || model.value === 0 ? '未评分' : `${formatHalfStars(model.value)} 分`,
 )
 </script>
 
@@ -67,14 +64,14 @@ const displayText = computed(() =>
             type="button"
             class="absolute inset-y-0 left-0 w-1/2 rounded-l-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :aria-label="`${(star * 2 - 1) / 2} 星`"
-            :aria-pressed="modelValue === star * 2 - 1"
+            :aria-pressed="model === star * 2 - 1"
             @click="pick(star * 2 - 1)"
           />
           <button
             type="button"
             class="absolute inset-y-0 right-0 w-1/2 rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :aria-label="`${star} 星`"
-            :aria-pressed="modelValue === star * 2"
+            :aria-pressed="model === star * 2"
             @click="pick(star * 2)"
           />
         </template>
@@ -82,10 +79,10 @@ const displayText = computed(() =>
     </div>
     <span class="text-sm text-muted-foreground">{{ displayText }}</span>
     <button
-      v-if="!readonly && modelValue !== null"
+      v-if="!readonly && model !== null"
       type="button"
       class="min-h-9 rounded-lg px-2 text-xs text-muted-foreground underline-offset-2 active:bg-secondary hover:underline"
-      @click="emit('update:modelValue', null)"
+      @click="model = null"
     >
       清除评分
     </button>

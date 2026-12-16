@@ -5,8 +5,6 @@ import IconButton from '@/ui/components/IconButton.vue'
 
 withDefaults(
   defineProps<{
-    /** 'HH:mm'，空串表示未选 */
-    modelValue: string
     id?: string
     ariaLabel?: string
     allowClear?: boolean
@@ -15,19 +13,13 @@ withDefaults(
   { allowClear: true, clearLabel: '清除时间' },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+// 'HH:mm'，空串表示未选
+const model = defineModel<string>({ required: true })
 
 const inputRef = ref<HTMLInputElement | null>(null)
 
-function onInput(event: Event): void {
-  const target = event.target
-  if (target instanceof HTMLInputElement) {
-    emit('update:modelValue', target.value)
-  }
-}
-
 function clear(): void {
-  emit('update:modelValue', '')
+  model.value = ''
   inputRef.value?.focus()
 }
 </script>
@@ -37,14 +29,13 @@ function clear(): void {
     <input
       :id="id"
       ref="inputRef"
+      v-model="model"
       type="time"
-      :value="modelValue"
       :aria-label="ariaLabel"
       class="min-h-11 w-full min-w-0 flex-1 rounded-xl border border-transparent bg-secondary px-3 text-base text-foreground focus:border-primary focus:bg-surface focus:outline-none"
-      @input="onInput"
     />
     <IconButton
-      v-if="allowClear && modelValue"
+      v-if="allowClear && model"
       icon="xmark"
       :label="clearLabel"
       size="sm"
