@@ -391,7 +391,7 @@ async function save(): Promise<void> {
                   <TextField
                     :id="inputId('title')"
                     v-model="form.title"
-                    placeholder="如：李健「万物安生时」巡回演唱会"
+                    placeholder="请输入演出名称"
                     :maxlength="120"
                     :aria-invalid="Boolean(errors.title)"
                   />

@@ -163,6 +163,7 @@ describe('M3 页面集成（真实本地数据层）', () => {
     await settle()
 
     expect(wrapper.text()).toContain('演出名称')
+    expect(wrapper.get('#input-title').attributes('placeholder')).toBe('请输入演出名称')
     expect(wrapper.text()).toContain('演出场馆')
     expect(wrapper.text()).toContain('同步到系统日历')
     expect(wrapper.text()).toContain('自定义纪念场次')

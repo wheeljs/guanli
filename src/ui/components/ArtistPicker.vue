@@ -384,7 +384,7 @@ async function confirmDelete(): Promise<void> {
           type="text"
           maxlength="50"
           aria-label="备注"
-          placeholder="如：健哥（展示为「名称（备注）」）"
+          placeholder="选填，展示为「名称（备注）」"
           class="min-h-11 w-full rounded-xl border border-transparent bg-secondary px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-surface focus:outline-none"
         />
       </div>

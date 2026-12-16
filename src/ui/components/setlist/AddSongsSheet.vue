@@ -55,7 +55,7 @@ function confirm(): void {
           v-model="text"
           multiline
           :rows="7"
-          placeholder="如：&#10;风吹麦浪&#10;传奇&#10;万物安生时"
+          placeholder="每行输入一首歌曲名称"
           :aria-invalid="Boolean(error)"
         />
       </FormField>

@@ -67,7 +67,12 @@ function confirm(): void {
         <TextField :id="titleId" v-model="title" :maxlength="80" :aria-invalid="Boolean(error)" />
       </FormField>
       <FormField label="歌手" :for-id="singersId" hint="可留空；多个歌手用逗号、顿号或斜杠分隔">
-        <TextField :id="singersId" v-model="singersText" placeholder="如：李健" :maxlength="100" />
+        <TextField
+          :id="singersId"
+          v-model="singersText"
+          placeholder="请输入歌手名称"
+          :maxlength="100"
+        />
       </FormField>
 
       <div
