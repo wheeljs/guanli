@@ -4,7 +4,7 @@
 
 - 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome
 - 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
-- 当前进度：M5 同步·PWA·设置完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA manifest·Service Worker·安装提示），下一步 M6 验收与打磨
+- 当前进度：M6 验收与打磨完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA / M6 懒加载图片、离线壳与文档验收清单）
 
 ## 开发
 
@@ -42,3 +42,18 @@ src/
 - 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。正式端若直连受 CORS 限制，计划用 Capacitor 壳走原生 HTTP。
 - 隐私边界：WebDAV 应用密码以明文存在本机 IndexedDB（浏览器没有系统钥匙串），请仅在可信设备使用并开启 HTTPS；一期不启用端到端加密（`data/sync/codec.ts` 已预留 Codec 接口），网盘服务商可见明文内容；同步采用记录级 LWW，不做字段级合并。
 - PWA：`public/manifest.webmanifest` + `public/sw.js`（应用壳离线缓存：导航 network-first 回退 `/index.html`，`/assets/*` 缓存优先），生产构建后在 `main.ts` 注册 Service Worker；设置页在浏览器支持 `beforeinstallprompt` 时显示「安装到桌面」。
+- 图片：列表中的封面懒加载（`loading="lazy"`），详情页首图 eager；同步后本地缺失的图片在首次显示时按需下载。
+
+## 验收与已知限制
+
+### 手动验收清单（真机 / 浏览器）
+
+- 主流程：新建演出（必填校验、枚举自动注册）→ 保存 → 列表分组卡片 → 详情就地编辑 → 编辑页「演出歌单」添加歌曲 / 添加章节 / 分配 / 一键填入歌手 / 复用歌单 / 复用歌曲 → 保存 → 回收站恢复 / 彻底删除。
+- 离线：生产构建打开一次后断网，仍可打开应用壳、查看已有列表与新建记录；恢复网络或回到前台触发同步。
+- 同步：设置页测试连接 / 保存配置 / 立即同步 / 错误提示 / 上次同步时间；两台设备（或两个浏览器 profile）验证合并、墓碑与图片懒下载。
+- ZIP：导出后清空数据或换浏览器，分别走合并导入与覆盖导入（覆盖需二次确认）。
+- 可访问性：键盘 Tab 走查弹层焦点陷阱、Esc 关闭与焦点归还；读屏抽查按钮/输入框可访问名称；移动端触控目标 ≥44px；对比度与安全区。
+- 性能：Lighthouse（移动端）检查 PWA 可安装、离线壳、图片懒加载与首屏体积。
+- 待真账号验证（当前环境无 WebDAV 账号，未做实网测试）：坚果云 / InfiniCLOUD 等服务的 CORS 响应头、ETag 稳定性、`If-Match` 412 行为、单文件大小与限频；必要时使用 `WEBDAV_PROXY_TARGET` 开发代理或 Capacitor 壳原生 HTTP。
+- 真机图片压缩：HEIC / 超大图 / EXIF 方向在 iOS 与 Android 上的表现需真机确认。
+- 已知限制：同步为记录级 LWW（不做字段级合并）；设置同步按 `settingsUpdatedAt` 整组覆盖；多标签页目前仅通过 `navigator.locks` 串行同步，跨标签页实时刷新（BroadcastChannel）未实现，切换标签页/回前台后重新加载可见最新数据；schema 版本升级迁移策略已预留 `schemaVersion` 校验，尚未编写迁移脚本。

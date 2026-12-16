@@ -443,6 +443,7 @@ function swatchStyle(bg: CardBg): Record<string, string> {
         <MediaImage
           :hash="detail.coverHash"
           :alt="`${detail.title} 封面`"
+          eager
           class="aspect-[3/4] w-full bg-black/40 text-white"
         />
 
