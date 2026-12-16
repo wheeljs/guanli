@@ -17,7 +17,11 @@ export function isAppError(error: unknown): error is AppError {
 }
 
 export function toAppError(error: unknown): AppError {
-  if (error instanceof AppError) return error
-  if (error instanceof Error) return new AppError('unknown', error.message, { cause: error })
+  if (error instanceof AppError) {
+    return error
+  }
+  if (error instanceof Error) {
+    return new AppError('unknown', error.message, { cause: error })
+  }
   return new AppError('unknown', String(error), { cause: error })
 }

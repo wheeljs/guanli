@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed } from 'vue'
+
 import { icons, type IconName } from './app-icons'
 
 const props = defineProps<{

@@ -45,7 +45,9 @@ export interface ShowValidationError {
 }
 
 function validateMoney(money: Money | null, field: 'price' | 'paid'): ShowValidationError[] {
-  if (!money) return []
+  if (!money) {
+    return []
+  }
   const errors: ShowValidationError[] = []
   if (!Number.isInteger(money.amountMinor) || money.amountMinor < 0) {
     errors.push({ field, code: 'invalid_amount', message: '金额需为不小于 0 的数字' })
@@ -129,7 +131,9 @@ export function errorsByField(
 ): Partial<Record<ShowValidationField, string>> {
   const result: Partial<Record<ShowValidationField, string>> = {}
   for (const error of errors) {
-    if (!result[error.field]) result[error.field] = error.message
+    if (!result[error.field]) {
+      result[error.field] = error.message
+    }
   }
   return result
 }

@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import { expect } from 'vitest'
+
 import {
   createLocalDataLayer,
   type CreateLocalDataLayerOptions,
@@ -52,7 +53,9 @@ export async function expectAppError(
 }
 
 export function must<T>(value: T | null | undefined, message = '期望值存在'): T {
-  if (value === null || value === undefined) throw new Error(message)
+  if (value === null || value === undefined) {
+    throw new Error(message)
+  }
   return value
 }
 

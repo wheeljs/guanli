@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import FormField from '@/ui/components/FormField.vue'
@@ -32,14 +33,18 @@ const allSelected = computed(
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     selectedChapterId.value = props.defaultChapterId ?? props.chapters[0]?.id ?? ''
     selectedIds.value = props.defaultSelectedIds.slice()
   },
 )
 
 function locationLabel(chapterId: string | null): string {
-  if (chapterId === null) return '未分配'
+  if (chapterId === null) {
+    return '未分配'
+  }
   return chapterTitles.value.get(chapterId) ?? '未分配'
 }
 
@@ -60,7 +65,9 @@ function close(): void {
 }
 
 function confirm(): void {
-  if (!selectedChapterId.value || selectedIds.value.length === 0) return
+  if (!selectedChapterId.value || selectedIds.value.length === 0) {
+    return
+  }
   emit('submit', { chapterId: selectedChapterId.value, songIds: selectedIds.value.slice() })
   emit('update:open', false)
 }

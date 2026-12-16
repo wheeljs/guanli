@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { LocalDataLayer } from '@/data/local'
+
 import { ENUM_LABEL_MAX_LENGTH } from '@/domain/constants'
-import type { DictName } from '@/domain/types'
 import {
   cleanupLayers,
   createShow,
@@ -10,6 +9,8 @@ import {
   must,
   resolveRefs,
 } from './helpers'
+import type { LocalDataLayer } from '@/data/local'
+import type { DictName } from '@/domain/types'
 
 let layer: LocalDataLayer
 

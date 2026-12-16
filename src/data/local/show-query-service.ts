@@ -1,11 +1,3 @@
-import type { DictItem, DictService } from '@/data/ports/dict'
-import type {
-  DictRefVM,
-  ShowCardVM,
-  ShowDetailVM,
-  ShowQuery,
-  ShowQueryService,
-} from '@/data/ports/show'
 import {
   buildFacets,
   defaultFilterCriteria,
@@ -14,6 +6,14 @@ import {
   type Facets,
 } from '@/domain/filter'
 import { computeStage, daysSinceStart, resolveEndAt } from '@/domain/stage'
+import type { DictItem, DictService } from '@/data/ports/dict'
+import type {
+  DictRefVM,
+  ShowCardVM,
+  ShowDetailVM,
+  ShowQuery,
+  ShowQueryService,
+} from '@/data/ports/show'
 import type { DictName, Setlist, Show } from '@/domain/types'
 import type { AppDatabase } from './db'
 
@@ -77,11 +77,15 @@ export class LocalShowQueryService implements ShowQueryService {
 
   async getDetail(id: string): Promise<ShowDetailVM | undefined> {
     const show = await this.db.shows.get(id)
-    if (!show) return undefined
+    if (!show) {
+      return undefined
+    }
 
     const resolve = (name: DictName, ids: (string | null | undefined)[]) => {
       const clean = unique(ids.filter((value): value is string => Boolean(value)))
-      if (clean.length === 0) return Promise.resolve<Record<string, DictItem>>({})
+      if (clean.length === 0) {
+        return Promise.resolve<Record<string, DictItem>>({})
+      }
       return this.dict.resolveMany(name, clean)
     }
 
@@ -109,9 +113,13 @@ export class LocalShowQueryService implements ShowQueryService {
       items: Record<string, DictItem>,
       id: string | null | undefined,
     ): DictRefVM | null => {
-      if (!id) return null
+      if (!id) {
+        return null
+      }
       const item = items[id]
-      if (!item) return { id, label: MISSING_LABEL, missing: true, builtinCode: null }
+      if (!item) {
+        return { id, label: MISSING_LABEL, missing: true, builtinCode: null }
+      }
       return {
         id,
         label: item.label,
@@ -187,7 +195,9 @@ export class LocalShowQueryService implements ShowQueryService {
   private async loadStatusCodes(): Promise<Map<string, string | null>> {
     const items = await this.dict.list('showStatus', { includeHidden: true })
     const map = new Map<string, string | null>()
-    for (const item of items) map.set(item.id, item.builtinCode)
+    for (const item of items) {
+      map.set(item.id, item.builtinCode)
+    }
     return map
   }
 
@@ -196,7 +206,9 @@ export class LocalShowQueryService implements ShowQueryService {
     statusCodes: Map<string, string | null>,
     now: Date,
   ): Promise<ShowCardVM[]> {
-    if (shows.length === 0) return []
+    if (shows.length === 0) {
+      return []
+    }
     const cleanIds = (ids: (string | null | undefined)[]) =>
       unique(ids.filter((value): value is string => Boolean(value)))
 
@@ -214,7 +226,9 @@ export class LocalShowQueryService implements ShowQueryService {
       ])
 
     const labelOf = (items: Record<string, DictItem>, id: string | null | undefined): string => {
-      if (!id) return ''
+      if (!id) {
+        return ''
+      }
       return items[id]?.label ?? MISSING_LABEL
     }
 

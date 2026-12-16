@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
@@ -38,7 +39,9 @@ onMounted(() => {
 useDataChanged(() => load())
 
 async function restore(card: ShowCardVM): Promise<void> {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   busy.value = true
   try {
     await services.shows.restore(card.id)
@@ -56,13 +59,17 @@ function askPurge(card: ShowCardVM): void {
 }
 
 function askClearAll(): void {
-  if (cards.value.length === 0) return
+  if (cards.value.length === 0) {
+    return
+  }
   purgeTarget.value = { mode: 'all', card: null }
 }
 
 async function confirmPurge(): Promise<void> {
   const target = purgeTarget.value
-  if (!target || busy.value) return
+  if (!target || busy.value) {
+    return
+  }
   busy.value = true
   try {
     if (target.mode === 'all') {

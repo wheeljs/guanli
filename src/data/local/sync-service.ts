@@ -1,13 +1,6 @@
 import { strFromU8, strToU8 } from 'fflate'
-import type { DictService } from '@/data/ports/dict'
+
 import { AppError, isAppError, toAppError } from '@/data/ports/errors'
-import type {
-  SyncAdapter,
-  SyncOutcome,
-  SyncService,
-  SyncStatus,
-  WebDavConfig,
-} from '@/data/ports/sync'
 import { WebDavAdapter } from '@/data/remote/webdav-adapter'
 import { plainCodec, type SyncCodec } from '@/data/sync/codec'
 import {
@@ -18,8 +11,6 @@ import {
   type SyncManifest,
 } from '@/data/sync/manifest'
 import { mergeSnapshots, type SnapshotCollections } from '@/data/sync/merge'
-import type { Artist, EnumItem, MediaMeta, Settings, Show } from '@/domain/types'
-import type { AppDatabase } from './db'
 import { createDefaultSettings, LocalSettingsRepository } from './settings-repository'
 import {
   getOrCreateDeviceId,
@@ -27,6 +18,16 @@ import {
   getTombstones,
   setSyncStateValue,
 } from './sync-state'
+import type { AppDatabase } from './db'
+import type { Artist, EnumItem, MediaMeta, Settings, Show } from '@/domain/types'
+import type {
+  SyncAdapter,
+  SyncOutcome,
+  SyncService,
+  SyncStatus,
+  WebDavConfig,
+} from '@/data/ports/sync'
+import type { DictService } from '@/data/ports/dict'
 
 const CONFIG_KEY = 'webdavConfig'
 const MAX_ATTEMPTS = 3
@@ -47,21 +48,29 @@ export interface LocalSyncServiceOptions {
 
 function indexById<T extends { id: string }>(items: readonly T[]): Record<string, T> {
   const result: Record<string, T> = {}
-  for (const item of items) result[item.id] = item
+  for (const item of items) {
+    result[item.id] = item
+  }
   return result
 }
 
 function indexByHash(items: readonly MediaMeta[]): Record<string, MediaMeta> {
   const result: Record<string, MediaMeta> = {}
-  for (const item of items) result[item.hash] = item
+  for (const item of items) {
+    result[item.hash] = item
+  }
   return result
 }
 
 function collectReferencedHashes(shows: Record<string, Show>): string[] {
   const hashes = new Set<string>()
   for (const show of Object.values(shows)) {
-    if (show.cover?.hash) hashes.add(show.cover.hash)
-    if (show.seatMap?.hash) hashes.add(show.seatMap.hash)
+    if (show.cover?.hash) {
+      hashes.add(show.cover.hash)
+    }
+    if (show.seatMap?.hash) {
+      hashes.add(show.seatMap.hash)
+    }
   }
   return Array.from(hashes)
 }
@@ -119,12 +128,16 @@ export class LocalSyncService implements SyncService {
     this.autoSync = options.autoSync ?? false
     this.autoSyncDebounceMs = options.autoSyncDebounceMs ?? 30_000
     this.settingsRepository = new LocalSettingsRepository(db)
-    if (this.autoSync) this.installWriteHooks()
+    if (this.autoSync) {
+      this.installWriteHooks()
+    }
   }
 
   async getConfig(): Promise<WebDavConfig | null> {
     const stored = await getSyncStateValue<WebDavConfig>(this.db, CONFIG_KEY)
-    if (!stored || typeof stored !== 'object') return null
+    if (!stored || typeof stored !== 'object') {
+      return null
+    }
     return normalizeConfig({
       baseUrl: typeof stored.baseUrl === 'string' ? stored.baseUrl : '',
       username: typeof stored.username === 'string' ? stored.username : '',
@@ -163,24 +176,34 @@ export class LocalSyncService implements SyncService {
   }
 
   async syncNow(): Promise<SyncOutcome> {
-    if (this.running) return this.running
+    if (this.running) {
+      return this.running
+    }
     const task = this.withLock(() => this.runSyncWithState())
     this.running = task
     try {
       return await task
     } finally {
-      if (this.running === task) this.running = null
+      if (this.running === task) {
+        this.running = null
+      }
     }
   }
 
   /** 按需下载远端图片到本地 blobs 表（本地已有或未配置文件时直接返回） */
   async downloadBlob(hash: string): Promise<boolean> {
     const existing = await this.db.blobs.get(hash)
-    if (existing) return true
+    if (existing) {
+      return true
+    }
     const meta = await this.db.media.get(hash)
-    if (!meta) return false
+    if (!meta) {
+      return false
+    }
     const config = await this.getConfig()
-    if (!config || !config.baseUrl.trim() || !config.syncBlobs) return false
+    if (!config || !config.baseUrl.trim() || !config.syncBlobs) {
+      return false
+    }
     try {
       const bytes = await this.adapterFactory(config).getBlob(hash)
       await this.db.blobs.put({ hash, data: bytesToArrayBuffer(bytes) })
@@ -285,8 +308,12 @@ export class LocalSyncService implements SyncService {
       if (config.syncBlobs) {
         for (const hash of collectReferencedHashes(merged.shows)) {
           const row = await this.db.blobs.get(hash)
-          if (!row) continue
-          if (await adapter.blobExists(hash)) continue
+          if (!row) {
+            continue
+          }
+          if (await adapter.blobExists(hash)) {
+            continue
+          }
           await adapter.putBlob(hash, new Uint8Array(row.data))
           blobsUploaded += 1
         }
@@ -373,15 +400,21 @@ export class LocalSyncService implements SyncService {
         async () => {
           const showIds = await this.db.shows.toCollection().primaryKeys()
           for (const id of showIds) {
-            if (!merged.shows[id]) await this.db.shows.delete(id)
+            if (!merged.shows[id]) {
+              await this.db.shows.delete(id)
+            }
           }
           const artistIds = await this.db.artists.toCollection().primaryKeys()
           for (const id of artistIds) {
-            if (!merged.artists[id]) await this.db.artists.delete(id)
+            if (!merged.artists[id]) {
+              await this.db.artists.delete(id)
+            }
           }
           const enumIds = await this.db.enums.toCollection().primaryKeys()
           for (const id of enumIds) {
-            if (!merged.enums[id]) await this.db.enums.delete(id)
+            if (!merged.enums[id]) {
+              await this.db.enums.delete(id)
+            }
           }
 
           await this.db.shows.bulkPut(Object.values(merged.shows))
@@ -419,20 +452,28 @@ export class LocalSyncService implements SyncService {
   }
 
   private scheduleAutoSync(): void {
-    if (!this.autoSync || this.applying) return
-    if (this.autoTimer) clearTimeout(this.autoTimer)
+    if (!this.autoSync || this.applying) {
+      return
+    }
+    if (this.autoTimer) {
+      clearTimeout(this.autoTimer)
+    }
     this.autoTimer = setTimeout(() => {
       this.autoTimer = null
       void this.autoSyncIfConfigured()
     }, this.autoSyncDebounceMs)
     const handle = this.autoTimer as unknown as { unref?: () => void }
-    if (typeof handle.unref === 'function') handle.unref()
+    if (typeof handle.unref === 'function') {
+      handle.unref()
+    }
   }
 
   private async autoSyncIfConfigured(): Promise<void> {
     try {
       const config = await this.getConfig()
-      if (!config || !config.baseUrl.trim()) return
+      if (!config || !config.baseUrl.trim()) {
+        return
+      }
       await this.syncNow()
     } catch {
       // 自动同步失败写入 lastError，由设置页展示；不打断用户操作

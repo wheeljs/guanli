@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
   RATING_MAX_HALF_STARS,
   formatHalfStars,

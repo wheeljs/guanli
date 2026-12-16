@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
   ENUM_LABEL_MAX_LENGTH,
   BUILTIN_CHANNELS,

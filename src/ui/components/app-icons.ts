@@ -1,4 +1,3 @@
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import {
   faArrowDown,
   faArrowLeft,
@@ -26,6 +25,7 @@ import {
   faTrashCan,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 
 /**
  * 按名注册用到的 FontAwesome 图标，只打包这里列出的图标。

@@ -1,7 +1,7 @@
-import type { SettingsPatch, SettingsRepository } from '@/data/ports/settings'
 import { defaultChipBar, normalizeChipBar } from '@/domain/chips'
 import { defaultFieldConfig, normalizeFieldConfig } from '@/domain/fields'
 import { DEFAULT_CURRENCY } from '@/domain/money'
+import type { SettingsPatch, SettingsRepository } from '@/data/ports/settings'
 import type { Settings } from '@/domain/types'
 import type { AppDatabase } from './db'
 

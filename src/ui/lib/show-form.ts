@@ -1,9 +1,9 @@
 import { DEFAULT_CARD_BG, DEFAULT_CARD_STYLE } from '@/domain/constants'
 import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { emptySetlist, normalizeSetlist } from '@/domain/setlist'
+import { validateShow, type ShowValidationError } from '@/domain/validation'
 import type { ShowFieldKey } from '@/domain/fields'
 import type { ShowPatch, ShowInput } from '@/data/ports/show'
-import { validateShow, type ShowValidationError } from '@/domain/validation'
 import type {
   CardBg,
   CardStyle,
@@ -135,8 +135,12 @@ export interface ParsedDuration {
 /** 时长文本解析：空 → null；正整数（>0）→ 数字；其余 → 报错 */
 export function parseDurationText(text: string): ParsedDuration {
   const trimmed = text.trim()
-  if (!trimmed) return { value: null, error: null }
-  if (!/^\d+$/.test(trimmed)) return { value: null, error: '时长需为正整数（分钟）' }
+  if (!trimmed) {
+    return { value: null, error: null }
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    return { value: null, error: '时长需为正整数（分钟）' }
+  }
   const value = Number(trimmed)
   if (!Number.isSafeInteger(value) || value <= 0) {
     return { value: null, error: '时长需为正整数（分钟）' }
@@ -156,7 +160,9 @@ export function setDateTimePart(
   value: string,
 ): ISODate | null {
   const { date, time } = splitWallDateTime(current)
-  if (part === 'date') return joinWallDateTime(value, time)
+  if (part === 'date') {
+    return joinWallDateTime(value, time)
+  }
   return joinWallDateTime(date, value)
 }
 
@@ -179,10 +185,16 @@ export function validateShowForm(form: ShowFormState): ShowFormErrors {
   })
   const result: ShowFormErrors = {}
   const push = (error: ShowValidationError): void => {
-    if (!result[error.field]) result[error.field] = error.message
+    if (!result[error.field]) {
+      result[error.field] = error.message
+    }
   }
-  for (const error of errors) push(error)
-  if (duration.error && !result.durationMin) result.durationMin = duration.error
+  for (const error of errors) {
+    push(error)
+  }
+  if (duration.error && !result.durationMin) {
+    result.durationMin = duration.error
+  }
   return result
 }
 

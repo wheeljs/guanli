@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
@@ -15,9 +16,9 @@ import {
   resetFieldConfig,
   toggleField,
 } from '@/domain/fields'
+import { errorMessage } from '@/ui/lib/errors'
 import type { ShowFieldKey } from '@/domain/fields'
 import type { ShowFieldSetting, Settings } from '@/domain/types'
-import { errorMessage } from '@/ui/lib/errors'
 
 const services = useServices()
 
@@ -62,7 +63,9 @@ async function persist(next: ShowFieldSetting[]): Promise<void> {
   config.value = next
   try {
     await services.settings.patch({ showFieldConfig: next })
-    if (settings.value) settings.value = { ...settings.value, showFieldConfig: next }
+    if (settings.value) {
+      settings.value = { ...settings.value, showFieldConfig: next }
+    }
   } catch (err) {
     showToast(errorMessage(err, '保存失败'), 'error')
   }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { cleanupLayers, createShow, createTestLayer, must, resolveRefs } from './helpers'
 import type { LocalDataLayer } from '@/data/local'
 import type { Show } from '@/domain/types'
-import { cleanupLayers, createShow, createTestLayer, must, resolveRefs } from './helpers'
 
 const NOW = new Date(2026, 11, 16, 12, 0)
 

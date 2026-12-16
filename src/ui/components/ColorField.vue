@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'vanilla-colorful/hex-color-picker.js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 
 type PickerElement = HTMLElement & { color: string }
@@ -27,8 +28,12 @@ let picker: PickerElement | null = null
 
 function normalizeHex(value: string): string | null {
   const normalized = value.trim().toLowerCase()
-  if (HEX_RE.test(normalized)) return normalized
-  if (/^[0-9a-f]{6}$/.test(normalized)) return `#${normalized}`
+  if (HEX_RE.test(normalized)) {
+    return normalized
+  }
+  if (/^[0-9a-f]{6}$/.test(normalized)) {
+    return `#${normalized}`
+  }
   return null
 }
 
@@ -38,14 +43,18 @@ const hexError = computed(() => (normalizeHex(hexInput.value) ? '' : '请输入 
 function handlePickerChange(event: Event): void {
   const detail = (event as CustomEvent<{ value?: string }>).detail
   const hex = normalizeHex(detail?.value ?? '')
-  if (!hex) return
+  if (!hex) {
+    return
+  }
   draft.value = hex
   hexInput.value = hex
 }
 
 function mountPicker(): void {
   const host = pickerHost.value
-  if (!host) return
+  if (!host) {
+    return
+  }
   if (!picker) {
     const element = document.createElement('hex-color-picker') as PickerElement
     element.setAttribute('color', draft.value)
@@ -54,7 +63,9 @@ function mountPicker(): void {
     element.addEventListener('color-changed', handlePickerChange)
     picker = element
   }
-  if (!host.contains(picker)) host.appendChild(picker)
+  if (!host.contains(picker)) {
+    host.appendChild(picker)
+  }
   picker.color = draft.value
 }
 
@@ -66,17 +77,23 @@ function openSheet(): void {
 }
 
 watch(draft, (value) => {
-  if (picker && picker.color !== value) picker.color = value
+  if (picker && picker.color !== value) {
+    picker.color = value
+  }
 })
 
 watch(hexInput, (value) => {
   const hex = normalizeHex(value)
-  if (hex) draft.value = hex
+  if (hex) {
+    draft.value = hex
+  }
 })
 
 function choosePreset(hex: string): void {
   const normalized = normalizeHex(hex)
-  if (!normalized) return
+  if (!normalized) {
+    return
+  }
   draft.value = normalized
   hexInput.value = normalized
 }
@@ -87,7 +104,9 @@ function cancel(): void {
 
 function confirm(): void {
   const hex = normalizeHex(hexInput.value)
-  if (!hex) return
+  if (!hex) {
+    return
+  }
   emit('update:modelValue', hex)
   open.value = false
 }

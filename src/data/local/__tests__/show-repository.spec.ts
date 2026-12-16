@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { LocalDataLayer } from '@/data/local'
-import type { ShowPatch } from '@/data/ports/show'
-import type { Show } from '@/domain/types'
+
 import { getTombstones } from '@/data/local/sync-state'
 import {
   cleanupLayers,
@@ -11,6 +9,9 @@ import {
   must,
   resolveRefs,
 } from './helpers'
+import type { LocalDataLayer } from '@/data/local'
+import type { ShowPatch } from '@/data/ports/show'
+import type { Show } from '@/domain/types'
 
 let layer: LocalDataLayer
 

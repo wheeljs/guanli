@@ -43,6 +43,7 @@
     "axe-core": "^4.14.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-import-x": "^4.20.2",
     "eslint-plugin-vue": "^10.13.0",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "fake-indexeddb": "^6.2.9",

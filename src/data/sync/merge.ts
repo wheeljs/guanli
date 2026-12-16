@@ -20,7 +20,9 @@ function mergeTombstones(
   const merged: Record<string, string> = { ...local }
   for (const [id, purgedAt] of Object.entries(remote)) {
     const existing = merged[id]
-    if (!existing || purgedAt > existing) merged[id] = purgedAt
+    if (!existing || purgedAt > existing) {
+      merged[id] = purgedAt
+    }
   }
   return merged
 }
@@ -44,15 +46,23 @@ export function mergeCollection<T extends { id: string; updatedAt: string }>(
     const b = remote[id]
     let winner: T | undefined
     if (a && b) {
-      if (a.updatedAt > b.updatedAt) winner = a
-      else if (b.updatedAt > a.updatedAt) winner = b
-      else winner = localDeviceId >= remoteDeviceId ? a : b
+      if (a.updatedAt > b.updatedAt) {
+        winner = a
+      } else if (b.updatedAt > a.updatedAt) {
+        winner = b
+      } else {
+        winner = localDeviceId >= remoteDeviceId ? a : b
+      }
     } else {
       winner = a ?? b
     }
-    if (!winner) continue
+    if (!winner) {
+      continue
+    }
     const purgedAt = tombstones[id]
-    if (purgedAt && purgedAt >= winner.updatedAt) continue
+    if (purgedAt && purgedAt >= winner.updatedAt) {
+      continue
+    }
     merged[id] = winner
   }
   return merged
@@ -84,7 +94,9 @@ export function mergeSnapshots(local: MergeSide, remote: MergeSide): SnapshotCol
   )
   const media: Record<string, MediaMeta> = { ...local.media }
   for (const [hash, meta] of Object.entries(remote.media)) {
-    if (!media[hash]) media[hash] = meta
+    if (!media[hash]) {
+      media[hash] = meta
+    }
   }
   return { shows, artists, enums, media, tombstones }
 }

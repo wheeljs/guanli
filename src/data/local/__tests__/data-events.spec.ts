@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { cleanupLayers, createShow, createTestLayer } from './helpers'
 import type { CrossTabNotifier } from '@/data/local/cross-tab'
 
@@ -12,15 +13,21 @@ class InMemoryCrossTabBus {
     return {
       notify: () => {
         for (const [targetId, tab] of this.tabs) {
-          if (targetId !== id && !tab.closed) tab.listener?.()
+          if (targetId !== id && !tab.closed) {
+            tab.listener?.()
+          }
         }
       },
       subscribe: (listener) => {
         const tab = this.tabs.get(id)
-        if (tab) tab.listener = listener
+        if (tab) {
+          tab.listener = listener
+        }
         return () => {
           const current = this.tabs.get(id)
-          if (current) current.listener = null
+          if (current) {
+            current.listener = null
+          }
         }
       },
       close: () => {
@@ -37,7 +44,9 @@ class InMemoryCrossTabBus {
 async function waitUntil(check: () => boolean | Promise<boolean>, timeoutMs = 3000): Promise<void> {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
-    if (await check()) return
+    if (await check()) {
+      return
+    }
     await new Promise((resolve) => setTimeout(resolve, 5))
   }
   throw new Error('等待条件超时')
@@ -59,7 +68,9 @@ describe('本地数据层跨标签页数据变更', () => {
 
     const changed = vi.fn()
     tabB.events.onDataChanged(changed)
-    if (created) await tabA.dict.update('showStatus', created.id, { label: '改名后的状态' })
+    if (created) {
+      await tabA.dict.update('showStatus', created.id, { label: '改名后的状态' })
+    }
 
     await waitUntil(async () => {
       const after = (await tabB.dict.list('showStatus')).find((item) => item.id === created?.id)

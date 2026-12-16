@@ -8,7 +8,9 @@ import type { AppDatabase } from './db'
  */
 export async function ensureBuiltinEnums(db: AppDatabase): Promise<void> {
   const existing = await db.enums.where('field').equals('showStatus').count()
-  if (existing > 0) return
+  if (existing > 0) {
+    return
+  }
   const now = new Date().toISOString()
   const rows: EnumItem[] = builtinEnumSeeds().map((seed) => ({
     id: crypto.randomUUID(),
@@ -25,6 +27,8 @@ export async function ensureBuiltinEnums(db: AppDatabase): Promise<void> {
   await db.transaction('rw', db.enums, async () => {
     // 事务内二次检查，避免并发初始化重复种入
     const doubleCheck = await db.enums.where('field').equals('showStatus').count()
-    if (doubleCheck === 0) await db.enums.bulkAdd(rows)
+    if (doubleCheck === 0) {
+      await db.enums.bulkAdd(rows)
+    }
   })
 }

@@ -24,12 +24,16 @@ let previousFocus: HTMLElement | null = null
 let keydownAttached = false
 
 function close(): void {
-  if (props.loading) return
+  if (props.loading) {
+    return
+  }
   emit('update:open', false)
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) return
+  if (!props.open) {
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
@@ -56,13 +60,17 @@ watch(
       }
       const target = previousFocus
       previousFocus = null
-      if (target && document.contains(target)) target.focus()
+      if (target && document.contains(target)) {
+        target.focus()
+      }
     }
   },
 )
 
 onBeforeUnmount(() => {
-  if (keydownAttached) document.removeEventListener('keydown', onKeydown, true)
+  if (keydownAttached) {
+    document.removeEventListener('keydown', onKeydown, true)
+  }
 })
 </script>
 

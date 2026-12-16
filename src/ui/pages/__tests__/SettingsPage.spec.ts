@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+
 import SettingsPage from '@/ui/pages/SettingsPage.vue'
 import { useToasts } from '@/ui/composables/use-toast'
 import { AppError } from '@/data/ports/errors'
@@ -53,7 +54,9 @@ const savedConfig = {
 }
 
 afterEach(() => {
-  for (const wrapper of wrappers.splice(0)) wrapper.unmount()
+  for (const wrapper of wrappers.splice(0)) {
+    wrapper.unmount()
+  }
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -239,10 +242,16 @@ describe('SettingsPage', () => {
       expect(importZip).toHaveBeenCalledTimes(2)
       expect(importZip).toHaveBeenLastCalledWith(file, 'replace')
     } finally {
-      if (originalCreate === undefined) Reflect.deleteProperty(URL, 'createObjectURL')
-      else urlStatics.createObjectURL = originalCreate
-      if (originalRevoke === undefined) Reflect.deleteProperty(URL, 'revokeObjectURL')
-      else urlStatics.revokeObjectURL = originalRevoke
+      if (originalCreate === undefined) {
+        Reflect.deleteProperty(URL, 'createObjectURL')
+      } else {
+        urlStatics.createObjectURL = originalCreate
+      }
+      if (originalRevoke === undefined) {
+        Reflect.deleteProperty(URL, 'revokeObjectURL')
+      } else {
+        urlStatics.revokeObjectURL = originalRevoke
+      }
     }
   })
 })

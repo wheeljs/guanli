@@ -2,6 +2,7 @@ import Dexie from 'dexie'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+
 import { createLocalDataLayer, type LocalDataLayer } from '@/data/local'
 import { servicesPlugin } from '@/test/fake-services'
 import ShowDetailPage from '@/ui/pages/ShowDetailPage.vue'
@@ -56,7 +57,9 @@ async function seedShow(layer: LocalDataLayer) {
   const statuses = await layer.dict.list('showStatus', { includeHidden: true })
   const type = types.find((item) => item.label === '演唱会') ?? types[0]
   const status = statuses.find((item) => item.builtinCode === 'status.normal')
-  if (!city || !venue || !type || !status) throw new Error('基础枚举未就绪')
+  if (!city || !venue || !type || !status) {
+    throw new Error('基础枚举未就绪')
+  }
   return layer.shows.create({
     title: '李健「万物安生时」',
     cityId: city.id,

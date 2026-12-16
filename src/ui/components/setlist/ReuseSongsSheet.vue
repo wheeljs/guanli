@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import { buildSongLibrary, type SongLibraryEntry } from '@/domain/setlist'
@@ -23,7 +24,9 @@ const error = ref<string | null>(null)
 const library = computed(() => buildSongLibrary(props.shows))
 const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
-  if (!kw) return library.value
+  if (!kw) {
+    return library.value
+  }
   return library.value.filter(
     (entry) =>
       entry.title.toLowerCase().includes(kw) ||
@@ -34,7 +37,9 @@ const filtered = computed(() => {
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     keyword.value = ''
     selectedTitles.value = []
     error.value = null

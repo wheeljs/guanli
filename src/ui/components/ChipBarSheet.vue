@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
@@ -14,8 +15,8 @@ import {
   removeChip,
   setChipVisible,
 } from '@/domain/chips'
-import type { ChipBarItem, Settings } from '@/domain/types'
 import { errorMessage } from '@/ui/lib/errors'
+import type { ChipBarItem, Settings } from '@/domain/types'
 
 const FIXED_LABELS: Record<string, string> = {
   all: '全部',
@@ -42,7 +43,9 @@ const chipBar = ref<ChipBarItem[]>(normalizeChipBar(props.settings.chipBar))
 watch(
   () => props.open,
   (open) => {
-    if (open) chipBar.value = normalizeChipBar(props.settings.chipBar)
+    if (open) {
+      chipBar.value = normalizeChipBar(props.settings.chipBar)
+    }
   },
 )
 

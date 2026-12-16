@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { createCrossTabNotifier, type BroadcastChannelLike } from '@/data/local/cross-tab'
 
 class FakeChannel implements BroadcastChannelLike {
@@ -19,12 +20,20 @@ class FakeChannel implements BroadcastChannelLike {
   }
 
   postMessage(): void {
-    if (this.closed) throw new Error('通道已关闭')
+    if (this.closed) {
+      throw new Error('通道已关闭')
+    }
     const group = this.hub.get(this.name)
-    if (!group) return
+    if (!group) {
+      return
+    }
     for (const channel of [...group]) {
-      if (channel === this || channel.closed) continue
-      for (const handler of [...channel.handlers]) handler()
+      if (channel === this || channel.closed) {
+        continue
+      }
+      for (const handler of [...channel.handlers]) {
+        handler()
+      }
     }
   }
 

@@ -1,5 +1,6 @@
-import type { App, InjectionKey } from 'vue'
 import { inject } from 'vue'
+import type { App, InjectionKey } from 'vue'
+
 import type { DictService } from '@/data/ports/dict'
 import type { DataEvents } from '@/data/ports/events'
 import type { CatalogExporter } from '@/data/ports/export'

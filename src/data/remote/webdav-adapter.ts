@@ -12,7 +12,9 @@ const BLOBS_DIR = 'blobs'
 function encodeBase64Utf8(value: string): string {
   const bytes = new TextEncoder().encode(value)
   let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte)
+  }
   return btoa(binary)
 }
 
@@ -90,8 +92,12 @@ export class WebDavAdapter implements SyncAdapter {
 
   async getManifest(): Promise<{ bytes: Uint8Array; etag?: string } | null> {
     const response = await this.send('GET', `${this.baseUrl}/${MANIFEST_FILE}`)
-    if (response.status === 404 || response.status === 410) return null
-    if (!response.ok) throw mapStatus(response.status, '读取 manifest')
+    if (response.status === 404 || response.status === 410) {
+      return null
+    }
+    if (!response.ok) {
+      throw mapStatus(response.status, '读取 manifest')
+    }
     const buffer = await response.arrayBuffer()
     const etag = response.headers.get('ETag') ?? undefined
     return { bytes: new Uint8Array(buffer), etag }
@@ -102,12 +108,16 @@ export class WebDavAdapter implements SyncAdapter {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json; charset=utf-8',
     }
-    if (ifMatch) headers['If-Match'] = ifMatch
+    if (ifMatch) {
+      headers['If-Match'] = ifMatch
+    }
     const response = await this.send('PUT', `${this.baseUrl}/${MANIFEST_FILE}`, {
       headers,
       body: new Blob([toArrayBuffer(bytes)], { type: 'application/json' }),
     })
-    if (!response.ok) throw mapStatus(response.status, '写入 manifest')
+    if (!response.ok) {
+      throw mapStatus(response.status, '写入 manifest')
+    }
     const etag = response.headers.get('ETag') ?? undefined
     return { etag }
   }
@@ -115,13 +125,21 @@ export class WebDavAdapter implements SyncAdapter {
   async blobExists(hash: string): Promise<boolean> {
     const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
     const response = await this.send('HEAD', url)
-    if (response.status === 200) return true
-    if (response.status === 404) return false
+    if (response.status === 200) {
+      return true
+    }
+    if (response.status === 404) {
+      return false
+    }
     if (response.status === 405 || response.status === 501) {
       // 部分服务不支持 HEAD，退化为 PROPFIND Depth: 0
       const probe = await this.send('PROPFIND', url, { headers: { Depth: '0' } })
-      if (probe.ok || probe.status === 207) return true
-      if (probe.status === 404) return false
+      if (probe.ok || probe.status === 207) {
+        return true
+      }
+      if (probe.status === 404) {
+        return false
+      }
       throw mapStatus(probe.status, '检查图片是否存在')
     }
     throw mapStatus(response.status, '检查图片是否存在')
@@ -134,13 +152,17 @@ export class WebDavAdapter implements SyncAdapter {
       headers: { 'Content-Type': 'application/octet-stream' },
       body: new Blob([toArrayBuffer(bytes)], { type: 'application/octet-stream' }),
     })
-    if (!response.ok) throw mapStatus(response.status, '上传图片')
+    if (!response.ok) {
+      throw mapStatus(response.status, '上传图片')
+    }
   }
 
   async getBlob(hash: string): Promise<Uint8Array> {
     const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
     const response = await this.send('GET', url)
-    if (!response.ok) throw mapStatus(response.status, '下载图片')
+    if (!response.ok) {
+      throw mapStatus(response.status, '下载图片')
+    }
     const buffer = await response.arrayBuffer()
     return new Uint8Array(buffer)
   }
@@ -150,11 +172,17 @@ export class WebDavAdapter implements SyncAdapter {
     if (!this.baseReady) {
       this.baseReady = (async () => {
         const probe = await this.send('PROPFIND', this.baseUrl, { headers: { Depth: '0' } })
-        if (probe.ok || probe.status === 207) return
-        if (probe.status !== 404) throw mapStatus(probe.status, '检查同步目录')
+        if (probe.ok || probe.status === 207) {
+          return
+        }
+        if (probe.status !== 404) {
+          throw mapStatus(probe.status, '检查同步目录')
+        }
         const create = await this.send('MKCOL', this.baseUrl)
         // 405 表示目录已存在（并发创建），视为成功
-        if (create.ok || create.status === 405) return
+        if (create.ok || create.status === 405) {
+          return
+        }
         throw mapStatus(create.status, '创建同步目录')
       })().catch((error: unknown) => {
         this.baseReady = null
@@ -170,7 +198,9 @@ export class WebDavAdapter implements SyncAdapter {
       this.blobsDirReady = (async () => {
         await this.ensureBase()
         const create = await this.send('MKCOL', this.blobBaseUrl)
-        if (create.ok || create.status === 405) return
+        if (create.ok || create.status === 405) {
+          return
+        }
         throw mapStatus(create.status, '创建图片目录')
       })().catch((error: unknown) => {
         this.blobsDirReady = null
@@ -186,7 +216,9 @@ export class WebDavAdapter implements SyncAdapter {
     try {
       return await this.fetchImpl(url, { method, ...init, headers })
     } catch (error) {
-      if (isAppError(error)) throw error
+      if (isAppError(error)) {
+        throw error
+      }
       throw new AppError('network', '网络异常：无法连接 WebDAV 服务', { cause: error })
     }
   }

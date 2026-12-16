@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
 import ArtistPicker from '@/ui/components/ArtistPicker.vue'
 import ChipGroup from '@/ui/components/ChipGroup.vue'
-import type { ChipOption } from '@/ui/components/chip-option'
 import ColorField from '@/ui/components/ColorField.vue'
 import DateField from '@/ui/components/DateField.vue'
 import EnumPicker from '@/ui/components/EnumPicker.vue'
@@ -30,7 +30,6 @@ import {
 import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
 import { resolveEndAt } from '@/domain/stage'
-import type { ISODate, Settings, Show } from '@/domain/types'
 import { errorMessage } from '@/ui/lib/errors'
 import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
 import {
@@ -44,6 +43,8 @@ import {
   type ShowFormErrors,
   type ShowFormState,
 } from '@/ui/lib/show-form'
+import type { ISODate, Settings, Show } from '@/domain/types'
+import type { ChipOption } from '@/ui/components/chip-option'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,7 +89,9 @@ const derivedEnd = computed(() =>
   }),
 )
 const endAtDisplay = computed<ISODate | null>(() => {
-  if (form.endAt) return form.endAt
+  if (form.endAt) {
+    return form.endAt
+  }
   const resolution = derivedEnd.value
   return resolution?.derived ? resolution.at : null
 })
@@ -172,7 +175,9 @@ onMounted(() => {
 })
 
 watch(showId, (next, previous) => {
-  if (next !== previous) void loadForm()
+  if (next !== previous) {
+    void loadForm()
+  }
 })
 
 function setCardStyle(value: string | number): void {
@@ -227,7 +232,9 @@ function onCalendarSyncToggle(): void {
 
 async function duplicate(): Promise<void> {
   const id = showId.value
-  if (!id || saving.value) return
+  if (!id || saving.value) {
+    return
+  }
   saving.value = true
   try {
     const copied = await services.shows.copy(id)
@@ -241,7 +248,9 @@ async function duplicate(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (saving.value) return
+  if (saving.value) {
+    return
+  }
   const nextErrors = validateShowForm(form)
   errors.value = nextErrors
   const firstKey = Object.keys(nextErrors)[0]

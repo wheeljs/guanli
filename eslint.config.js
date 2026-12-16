@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import configPrettier from 'eslint-config-prettier/flat'
+import importX from 'eslint-plugin-import-x'
 import pluginVue from 'eslint-plugin-vue'
 import vueA11y from 'eslint-plugin-vuejs-accessibility'
 import globals from 'globals'
@@ -91,4 +92,23 @@ export default defineConfig([
     },
   },
   configPrettier,
+  {
+    files: ['**/*.{js,mjs,ts,mts,vue}'],
+    plugins: { 'import-x': importX },
+    settings: {
+      'import-x/internal-regex': '^@/',
+    },
+    rules: {
+      // 所有控制流语句必须使用花括号，禁止 if (cond) return
+      curly: ['error', 'all'],
+      // 外部依赖、项目内依赖与纯类型导入之间空一行
+      'import-x/order': [
+        'error',
+        {
+          groups: ['builtin', 'external', ['internal', 'parent', 'sibling', 'index']],
+          'newlines-between': 'always',
+        },
+      ],
+    },
+  },
 ])

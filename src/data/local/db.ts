@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+
 import type { Artist, EnumItem, MediaMeta, Settings, Show } from '@/domain/types'
 
 export interface BlobRow {

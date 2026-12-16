@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { LocalDataLayer } from '@/data/local'
+
 import { IMAGE_QUALITY, MEDIA_MAX_EDGE } from '@/data/local/image'
 import { sha256Hex, type ImageCompressor } from '@/data/local/media-repository'
 import { cleanupLayers, createTestLayer } from './helpers'
+import type { LocalDataLayer } from '@/data/local'
 
 async function blobText(blob: Blob): Promise<string> {
   return new TextDecoder().decode(await blob.arrayBuffer())

@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { makeShow } from '@/domain/__tests__/fixtures'
 import { createLocalDataLayer, type LocalDataLayer } from '@/data/local'
 import { AppError } from '@/data/ports/errors'
@@ -26,8 +27,12 @@ class MemoryAdapter implements SyncAdapter {
 
   getManifest(): Promise<{ bytes: Uint8Array; etag?: string } | null> {
     this.calls.push('getManifest')
-    if (this.getError) return Promise.reject(this.getError)
-    if (!this.manifestBytes) return Promise.resolve(null)
+    if (this.getError) {
+      return Promise.reject(this.getError)
+    }
+    if (!this.manifestBytes) {
+      return Promise.resolve(null)
+    }
     return Promise.resolve({ bytes: this.manifestBytes.slice(), etag: this.etag ?? undefined })
   }
 
@@ -63,7 +68,9 @@ class MemoryAdapter implements SyncAdapter {
     this.getBlobCount += 1
     this.calls.push(`getBlob:${hash}`)
     const bytes = this.blobs.get(hash)
-    if (!bytes) return Promise.reject(new AppError('notFound', '图片不存在或尚未上传'))
+    if (!bytes) {
+      return Promise.reject(new AppError('notFound', '图片不存在或尚未上传'))
+    }
     return Promise.resolve(bytes.slice())
   }
 
@@ -73,7 +80,9 @@ class MemoryAdapter implements SyncAdapter {
   }
 
   manifest(): SyncManifest | null {
-    if (!this.manifestBytes) return null
+    if (!this.manifestBytes) {
+      return null
+    }
     return JSON.parse(new TextDecoder().decode(this.manifestBytes)) as SyncManifest
   }
 }
@@ -135,7 +144,9 @@ async function seedShow(
   const statuses = await layer.dict.list('showStatus', { includeHidden: true })
   const type = types.find((item) => item.label === '演唱会') ?? types[0]
   const status = statuses.find((item) => item.builtinCode === 'status.normal')
-  if (!city || !venue || !type || !status) throw new Error('基础枚举未就绪')
+  if (!city || !venue || !type || !status) {
+    throw new Error('基础枚举未就绪')
+  }
   return layer.shows.create({
     title: overrides.title ?? '测试演出',
     cityId: city.id,
@@ -336,7 +347,9 @@ describe('LocalSyncService', () => {
     const blobB = await layerB.media.get(ref.hash)
     expect(adapter.getBlobCount).toBe(1)
     const blobA = await layerA.media.get(ref.hash)
-    if (!blobA || !blobB) throw new Error('图片读取失败')
+    if (!blobA || !blobB) {
+      throw new Error('图片读取失败')
+    }
     expect(Array.from(new Uint8Array(await blobB.arrayBuffer()))).toEqual(
       Array.from(new Uint8Array(await blobA.arrayBuffer())),
     )

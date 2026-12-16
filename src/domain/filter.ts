@@ -67,24 +67,46 @@ export function matchesFilter(
   now: Date,
   statusBuiltinCode?: string | null,
 ): boolean {
-  if (show.deletedAt) return false
+  if (show.deletedAt) {
+    return false
+  }
 
-  if (criteria.memorial === 'only' && !isMemorialShow(show)) return false
-  if (criteria.memorial === 'exclude' && isMemorialShow(show)) return false
+  if (criteria.memorial === 'only' && !isMemorialShow(show)) {
+    return false
+  }
+  if (criteria.memorial === 'exclude' && isMemorialShow(show)) {
+    return false
+  }
 
-  if (criteria.year !== 'all' && wallYear(show.startAt) !== criteria.year) return false
+  if (criteria.year !== 'all' && wallYear(show.startAt) !== criteria.year) {
+    return false
+  }
 
   if (criteria.stage !== 'all' && computeStage(show, now, statusBuiltinCode) !== criteria.stage) {
     return false
   }
 
-  if (criteria.statusId !== 'all' && show.statusId !== criteria.statusId) return false
-  if (criteria.typeId !== 'all' && show.typeId !== criteria.typeId) return false
-  if (criteria.channelId !== 'all' && show.channelId !== criteria.channelId) return false
-  if (criteria.cityId !== 'all' && show.cityId !== criteria.cityId) return false
-  if (criteria.venueId !== 'all' && show.venueId !== criteria.venueId) return false
-  if (criteria.tagId !== 'all' && !show.tagIds.includes(criteria.tagId)) return false
-  if (criteria.themeId !== 'all' && show.themeId !== criteria.themeId) return false
+  if (criteria.statusId !== 'all' && show.statusId !== criteria.statusId) {
+    return false
+  }
+  if (criteria.typeId !== 'all' && show.typeId !== criteria.typeId) {
+    return false
+  }
+  if (criteria.channelId !== 'all' && show.channelId !== criteria.channelId) {
+    return false
+  }
+  if (criteria.cityId !== 'all' && show.cityId !== criteria.cityId) {
+    return false
+  }
+  if (criteria.venueId !== 'all' && show.venueId !== criteria.venueId) {
+    return false
+  }
+  if (criteria.tagId !== 'all' && !show.tagIds.includes(criteria.tagId)) {
+    return false
+  }
+  if (criteria.themeId !== 'all' && show.themeId !== criteria.themeId) {
+    return false
+  }
   if (
     criteria.artistId !== 'all' &&
     !show.artistIds.includes(criteria.artistId) &&
@@ -112,14 +134,18 @@ export function matchesChip(
   now: Date,
   statusBuiltinCode?: string | null,
 ): boolean {
-  if (show.deletedAt) return false
+  if (show.deletedAt) {
+    return false
+  }
   switch (chip.kind) {
     case 'all':
       return true
     case 'favorites':
       return show.favoritedAt !== null
     case 'stage': {
-      if (chip.key !== 'past' && chip.key !== 'upcoming' && chip.key !== 'pending') return false
+      if (chip.key !== 'past' && chip.key !== 'upcoming' && chip.key !== 'pending') {
+        return false
+      }
       return computeStage(show, now, statusBuiltinCode) === chip.key
     }
     case 'status':
@@ -146,7 +172,9 @@ export function queryShows(shows: readonly Show[], options: ShowQueryOptions): S
   } = options
   return shows.filter((show) => {
     const code = statusCodeOf(show.statusId)
-    if (chip && !matchesChip(show, chip, now, code)) return false
+    if (chip && !matchesChip(show, chip, now, code)) {
+      return false
+    }
     return matchesFilter(show, criteria, now, code)
   })
 }
@@ -179,7 +207,9 @@ function orderedByFrequency(counts: Map<string, number>): string[] {
 }
 
 function bump(counts: Map<string, number>, id: string | null | undefined): void {
-  if (!id) return
+  if (!id) {
+    return
+  }
   counts.set(id, (counts.get(id) ?? 0) + 1)
 }
 
@@ -200,19 +230,31 @@ export function buildFacets(shows: readonly Show[]): Facets {
   let hasMemorial = false
 
   for (const show of shows) {
-    if (show.deletedAt) continue
+    if (show.deletedAt) {
+      continue
+    }
     const year = wallYear(show.startAt)
-    if (year !== null) years.add(year)
+    if (year !== null) {
+      years.add(year)
+    }
     bump(status, show.statusId)
     bump(type, show.typeId)
     bump(channel, show.channelId)
     bump(city, show.cityId)
     bump(venue, show.venueId)
     bump(theme, show.themeId)
-    for (const id of show.tagIds) bump(tag, id)
-    for (const id of show.artistIds) bump(artist, id)
-    for (const id of show.guestIds) bump(artist, id)
-    if (isMemorialShow(show)) hasMemorial = true
+    for (const id of show.tagIds) {
+      bump(tag, id)
+    }
+    for (const id of show.artistIds) {
+      bump(artist, id)
+    }
+    for (const id of show.guestIds) {
+      bump(artist, id)
+    }
+    if (isMemorialShow(show)) {
+      hasMemorial = true
+    }
   }
 
   return {

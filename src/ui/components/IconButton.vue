@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
-import type { IconName } from '@/ui/components/app-icons'
 import { cn } from '@/ui/lib/utils'
+import type { IconName } from '@/ui/components/app-icons'
 
 defineOptions({ inheritAttrs: false })
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import ArtistPicker from '@/ui/components/ArtistPicker.vue'
@@ -21,11 +22,11 @@ import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
 import { formatMoney } from '@/domain/money'
 import { formatHalfStars } from '@/domain/rating'
-import type { ISODate, Money, Settings } from '@/domain/types'
-import type { DictRefVM, ShowDetailVM, ShowPatch } from '@/data/ports/show'
 import { errorMessage } from '@/ui/lib/errors'
 import { formatWallLabel, textOrDash } from '@/ui/lib/format'
 import { parseDurationText } from '@/ui/lib/show-form'
+import type { DictRefVM, ShowDetailVM, ShowPatch } from '@/data/ports/show'
+import type { ISODate, Money, Settings } from '@/domain/types'
 
 const services = useServices()
 const route = useRoute()
@@ -56,7 +57,9 @@ const orderedFields = computed(() =>
 
 const setlistChapters = computed(() => {
   const setlist = detail.value?.setlist
-  if (!setlist) return []
+  if (!setlist) {
+    return []
+  }
   return setlist.chapters
     .slice()
     .sort((a, b) => a.order - b.order)
@@ -70,7 +73,9 @@ const setlistChapters = computed(() => {
 
 const unassignedSongs = computed(() => {
   const setlist = detail.value?.setlist
-  if (!setlist) return []
+  if (!setlist) {
+    return []
+  }
   return setlist.songs.filter((song) => song.chapterId === null).sort((a, b) => a.order - b.order)
 })
 
@@ -81,7 +86,9 @@ const hasSetlist = computed(
 )
 
 async function load(silent = false): Promise<void> {
-  if (!silent) loading.value = true
+  if (!silent) {
+    loading.value = true
+  }
   try {
     const [loadedDetail, loadedSettings] = await Promise.all([
       services.queries.getDetail(showId.value),
@@ -96,10 +103,15 @@ async function load(silent = false): Promise<void> {
       loadError.value = '演出不存在或已移入回收站'
     }
   } catch (err) {
-    if (!detail.value) loadError.value = errorMessage(err, '加载失败，请重试')
-    else showToast(errorMessage(err, '刷新失败'), 'error')
+    if (!detail.value) {
+      loadError.value = errorMessage(err, '加载失败，请重试')
+    } else {
+      showToast(errorMessage(err, '刷新失败'), 'error')
+    }
   } finally {
-    if (!silent) loading.value = false
+    if (!silent) {
+      loading.value = false
+    }
   }
 }
 
@@ -132,21 +144,30 @@ watch(editingKey, (key) => {
 })
 
 function goBack(): void {
-  if (router.options.history.state.back) router.back()
-  else void router.push('/')
+  if (router.options.history.state.back) {
+    router.back()
+  } else {
+    void router.push('/')
+  }
 }
 
 function goEdit(): void {
-  if (showId.value) void router.push(`/shows/${showId.value}/edit`)
+  if (showId.value) {
+    void router.push(`/shows/${showId.value}/edit`)
+  }
 }
 
 async function persist(patch: ShowPatch, successMessage?: string): Promise<boolean> {
   const current = detail.value
-  if (!current) return false
+  if (!current) {
+    return false
+  }
   try {
     await services.shows.update(current.id, patch)
     await load(true)
-    if (successMessage) showToast(successMessage)
+    if (successMessage) {
+      showToast(successMessage)
+    }
     return true
   } catch (err) {
     showToast(errorMessage(err, '保存失败'), 'error')
@@ -156,7 +177,9 @@ async function persist(patch: ShowPatch, successMessage?: string): Promise<boole
 
 async function toggleFavorite(): Promise<void> {
   const current = detail.value
-  if (!current || favoriteBusy.value) return
+  if (!current || favoriteBusy.value) {
+    return
+  }
   favoriteBusy.value = true
   try {
     await services.shows.update(current.id, {
@@ -173,7 +196,9 @@ async function toggleFavorite(): Promise<void> {
 
 async function duplicateShow(): Promise<void> {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   try {
     const copied = await services.shows.copy(current.id)
     showToast('已复制演出')
@@ -185,7 +210,9 @@ async function duplicateShow(): Promise<void> {
 
 async function confirmDelete(): Promise<void> {
   const current = detail.value
-  if (!current || deleting.value) return
+  if (!current || deleting.value) {
+    return
+  }
   deleting.value = true
   try {
     await services.shows.softDelete(current.id)
@@ -200,12 +227,16 @@ async function confirmDelete(): Promise<void> {
 }
 
 function joinRefs(refs: DictRefVM[]): string {
-  if (refs.length === 0) return '—'
+  if (refs.length === 0) {
+    return '—'
+  }
   return refs.map((ref) => (ref.note ? `${ref.label}（${ref.note}）` : ref.label)).join('、')
 }
 
 function singleRef(ref: DictRefVM | null): string {
-  if (!ref) return '—'
+  if (!ref) {
+    return '—'
+  }
   return ref.note ? `${ref.label}（${ref.note}）` : ref.label
 }
 
@@ -283,7 +314,9 @@ async function finishEdit(): Promise<void> {
       showToast('演出名称不能为空', 'error')
       return
     }
-    if (title !== current.title) await persist({ title })
+    if (title !== current.title) {
+      await persist({ title })
+    }
     editingKey.value = null
     return
   }
@@ -293,12 +326,16 @@ async function finishEdit(): Promise<void> {
       showToast(parsed.error, 'error')
       return
     }
-    if (parsed.value !== current.durationMin) await persist({ durationMin: parsed.value })
+    if (parsed.value !== current.durationMin) {
+      await persist({ durationMin: parsed.value })
+    }
     editingKey.value = null
     return
   }
   if (isTextKey(key)) {
-    if (draft.value !== textDraft(current, key)) await persist(textPatch(key, draft.value))
+    if (draft.value !== textDraft(current, key)) {
+      await persist(textPatch(key, draft.value))
+    }
     editingKey.value = null
     return
   }
@@ -312,7 +349,9 @@ async function toggleEdit(key: string): Promise<void> {
   }
   if (editingKey.value) {
     await finishEdit()
-    if (editingKey.value) return
+    if (editingKey.value) {
+      return
+    }
   }
   editingKey.value = key
   draft.value = detail.value ? textDraft(detail.value, key) : ''
@@ -320,31 +359,41 @@ async function toggleEdit(key: string): Promise<void> {
 
 function onSaleDate(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   void persist({ saleStartAt: joinWallDateTime(value, timePart(current.saleStartAt)) })
 }
 
 function onSaleTime(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   void persist({ saleStartAt: joinWallDateTime(datePart(current.saleStartAt), value) })
 }
 
 function onStartDate(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   void persist({ startAt: joinWallDateTime(value, timePart(current.startAt)) })
 }
 
 function onStartTime(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   void persist({ startAt: joinWallDateTime(datePart(current.startAt), value) })
 }
 
 function onEndDate(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   const time = current.endAt
     ? timePart(current.endAt)
     : timePart(current.endAtResolution?.at ?? null)
@@ -353,7 +402,9 @@ function onEndDate(value: string): void {
 
 function onEndTime(value: string): void {
   const current = detail.value
-  if (!current) return
+  if (!current) {
+    return
+  }
   const date = current.endAt
     ? datePart(current.endAt)
     : datePart(current.endAtResolution?.at ?? null)

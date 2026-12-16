@@ -1,9 +1,10 @@
 import Dexie from 'dexie'
 import axe from 'axe-core'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Component } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import type { Component } from 'vue'
+
 import { createLocalDataLayer, type LocalDataLayer } from '@/data/local'
 import { servicesPlugin } from '@/test/fake-services'
 import FieldSettingsPage from '@/ui/pages/FieldSettingsPage.vue'
@@ -12,6 +13,7 @@ import ShowDetailPage from '@/ui/pages/ShowDetailPage.vue'
 import ShowEditorPage from '@/ui/pages/ShowEditorPage.vue'
 import ShowListPage from '@/ui/pages/ShowListPage.vue'
 import TrashPage from '@/ui/pages/TrashPage.vue'
+
 
 let seq = 0
 const layers: LocalDataLayer[] = []
@@ -25,7 +27,9 @@ async function createLayer(): Promise<LocalDataLayer> {
 }
 
 afterEach(async () => {
-  for (const wrapper of wrappers.splice(0)) wrapper.unmount()
+  for (const wrapper of wrappers.splice(0)) {
+    wrapper.unmount()
+  }
   document.body.innerHTML = ''
   for (const layer of layers.splice(0)) {
     const name = layer.db.name
@@ -66,7 +70,9 @@ async function seedShow(layer: LocalDataLayer) {
   const statuses = await layer.dict.list('showStatus', { includeHidden: true })
   const type = types.find((item) => item.label === '演唱会') ?? types[0]
   const status = statuses.find((item) => item.builtinCode === 'status.normal')
-  if (!city || !venue || !type || !status || !artist) throw new Error('基础枚举未就绪')
+  if (!city || !venue || !type || !status || !artist) {
+    throw new Error('基础枚举未就绪')
+  }
   return layer.shows.create({
     title: '测试演出',
     cityId: city.id,
@@ -85,7 +91,9 @@ async function seedShow(layer: LocalDataLayer) {
 }
 
 async function expectNoAxeViolations(element: unknown, label: string): Promise<void> {
-  if (!(element instanceof Element)) throw new Error(`${label}：未找到可检查的 DOM 根节点`)
+  if (!(element instanceof Element)) {
+    throw new Error(`${label}：未找到可检查的 DOM 根节点`)
+  }
   const results = await axe.run(element, {
     rules: {
       // jsdom 无布局与颜色计算，对比度需浏览器/Lighthouse 检查

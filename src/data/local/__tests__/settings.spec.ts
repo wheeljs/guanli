@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { LocalDataLayer } from '@/data/local'
+
 import { cleanupLayers, createTestLayer } from './helpers'
+import type { LocalDataLayer } from '@/data/local'
 
 let layer: LocalDataLayer
 

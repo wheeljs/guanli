@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
   buildFacets,
   defaultFilterCriteria,
@@ -151,7 +152,9 @@ describe('matchesChip', () => {
   const upcoming = chips[2]
   const pending = chips[3]
   const favorites = chips[4]
-  if (!all || !past || !upcoming || !pending || !favorites) throw new Error('chips missing')
+  if (!all || !past || !upcoming || !pending || !favorites) {
+    throw new Error('chips missing')
+  }
 
   it('全部 / 阶段 / 收藏夹', () => {
     const upcomingShow = baseShow()

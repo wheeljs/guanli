@@ -1,12 +1,12 @@
 import { AppError } from '@/data/ports/errors'
-import type { ShowInput, ShowPatch, ShowRepository } from '@/data/ports/show'
 import { copyShow } from '@/domain/copy'
 import { DEFAULT_CARD_BG, DEFAULT_CARD_STYLE, DEFAULT_STATUS_CODE } from '@/domain/constants'
 import { defaultIdFactory, type IdFactory } from '@/domain/ids'
 import { emptySetlist, normalizeSetlist } from '@/domain/setlist'
-import type { CardBg, EnumField, MediaRef, Money, Setlist, Show } from '@/domain/types'
-import type { AppDatabase } from './db'
 import { addTombstone } from './sync-state'
+import type { AppDatabase } from './db'
+import type { CardBg, EnumField, MediaRef, Money, Setlist, Show } from '@/domain/types'
+import type { ShowInput, ShowPatch, ShowRepository } from '@/data/ports/show'
 
 export interface LocalShowRepositoryOptions {
   now?: () => string
@@ -43,7 +43,9 @@ function cloneBg(bg: CardBg | null | undefined): CardBg {
 }
 
 function cloneSetlist(setlist: Setlist | undefined): Setlist {
-  if (!setlist) return emptySetlist()
+  if (!setlist) {
+    return emptySetlist()
+  }
   return normalizeSetlist({
     chapters: setlist.chapters.map((chapter) => ({ ...chapter })),
     songs: setlist.songs.map((song) => ({ ...song, singers: song.singers.slice() })),
@@ -51,14 +53,18 @@ function cloneSetlist(setlist: Setlist | undefined): Setlist {
 }
 
 function trimOrNull(value: string | null | undefined): string | null {
-  if (value === null || value === undefined) return null
+  if (value === null || value === undefined) {
+    return null
+  }
   return value.trim().length > 0 ? value : null
 }
 
 function collectEnumRefs(show: Show): EnumRef[] {
   const refs: EnumRef[] = []
   const push = (field: EnumField, id: string | null | undefined) => {
-    if (id) refs.push({ field, id })
+    if (id) {
+      refs.push({ field, id })
+    }
   }
   push('showType', show.typeId)
   push('showStatus', show.statusId)
@@ -66,7 +72,9 @@ function collectEnumRefs(show: Show): EnumRef[] {
   push('venue', show.venueId)
   push('channel', show.channelId)
   push('theme', show.themeId)
-  for (const id of show.tagIds) push('tag', id)
+  for (const id of show.tagIds) {
+    push('tag', id)
+  }
   return refs
 }
 
@@ -146,7 +154,9 @@ export class LocalShowRepository implements ShowRepository {
     const now = this.now()
     const next = await this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
       const existing = await this.db.shows.get(id)
-      if (!existing) throw new AppError('notFound', '演出不存在或已被彻底删除')
+      if (!existing) {
+        throw new AppError('notFound', '演出不存在或已被彻底删除')
+      }
 
       const next: Show = {
         ...existing,
@@ -156,16 +166,36 @@ export class LocalShowRepository implements ShowRepository {
         updatedAt: now,
         deletedAt: existing.deletedAt,
       }
-      if (patch.cover !== undefined) next.cover = cloneMediaRef(patch.cover)
-      if (patch.seatMap !== undefined) next.seatMap = cloneMediaRef(patch.seatMap)
-      if (patch.artistIds !== undefined) next.artistIds = [...patch.artistIds]
-      if (patch.guestIds !== undefined) next.guestIds = [...patch.guestIds]
-      if (patch.tagIds !== undefined) next.tagIds = [...patch.tagIds]
-      if (patch.price !== undefined) next.price = cloneMoney(patch.price)
-      if (patch.paid !== undefined) next.paid = cloneMoney(patch.paid)
-      if (patch.bg !== undefined) next.bg = cloneBg(patch.bg)
-      if (patch.setlist !== undefined) next.setlist = cloneSetlist(patch.setlist)
-      if (patch.memorialText !== undefined) next.memorialText = trimOrNull(patch.memorialText)
+      if (patch.cover !== undefined) {
+        next.cover = cloneMediaRef(patch.cover)
+      }
+      if (patch.seatMap !== undefined) {
+        next.seatMap = cloneMediaRef(patch.seatMap)
+      }
+      if (patch.artistIds !== undefined) {
+        next.artistIds = [...patch.artistIds]
+      }
+      if (patch.guestIds !== undefined) {
+        next.guestIds = [...patch.guestIds]
+      }
+      if (patch.tagIds !== undefined) {
+        next.tagIds = [...patch.tagIds]
+      }
+      if (patch.price !== undefined) {
+        next.price = cloneMoney(patch.price)
+      }
+      if (patch.paid !== undefined) {
+        next.paid = cloneMoney(patch.paid)
+      }
+      if (patch.bg !== undefined) {
+        next.bg = cloneBg(patch.bg)
+      }
+      if (patch.setlist !== undefined) {
+        next.setlist = cloneSetlist(patch.setlist)
+      }
+      if (patch.memorialText !== undefined) {
+        next.memorialText = trimOrNull(patch.memorialText)
+      }
 
       await this.db.shows.put(next)
       await this.syncEnumUsage(existing, next, now)
@@ -179,8 +209,12 @@ export class LocalShowRepository implements ShowRepository {
     const now = this.now()
     await this.db.transaction('rw', this.db.shows, async () => {
       const existing = await this.db.shows.get(id)
-      if (!existing) throw new AppError('notFound', '演出不存在或已被彻底删除')
-      if (existing.deletedAt) return
+      if (!existing) {
+        throw new AppError('notFound', '演出不存在或已被彻底删除')
+      }
+      if (existing.deletedAt) {
+        return
+      }
       await this.db.shows.put({ ...existing, deletedAt: now, updatedAt: now })
     })
     this.onWrite?.()
@@ -190,8 +224,12 @@ export class LocalShowRepository implements ShowRepository {
     const now = this.now()
     await this.db.transaction('rw', this.db.shows, async () => {
       const existing = await this.db.shows.get(id)
-      if (!existing) throw new AppError('notFound', '演出不存在或已被彻底删除')
-      if (!existing.deletedAt) return
+      if (!existing) {
+        throw new AppError('notFound', '演出不存在或已被彻底删除')
+      }
+      if (!existing.deletedAt) {
+        return
+      }
       await this.db.shows.put({ ...existing, deletedAt: null, updatedAt: now })
     })
     this.onWrite?.()
@@ -204,7 +242,9 @@ export class LocalShowRepository implements ShowRepository {
       [this.db.shows, this.db.enums, this.db.syncState, this.db.media, this.db.blobs],
       async () => {
         const existing = await this.db.shows.get(id)
-        if (!existing) throw new AppError('notFound', '演出不存在或已被彻底删除')
+        if (!existing) {
+          throw new AppError('notFound', '演出不存在或已被彻底删除')
+        }
         await this.db.shows.delete(id)
         await addTombstone(this.db, id, now)
         await this.applyEnumUsageDelta(collectEnumRefs(existing), -1, false, now)
@@ -221,7 +261,9 @@ export class LocalShowRepository implements ShowRepository {
       [this.db.shows, this.db.enums, this.db.syncState, this.db.media, this.db.blobs],
       async () => {
         const trashed = (await this.db.shows.toArray()).filter((show) => show.deletedAt !== null)
-        if (trashed.length === 0) return
+        if (trashed.length === 0) {
+          return
+        }
         const mediaHashes: (string | undefined)[] = []
         for (const show of trashed) {
           await this.db.shows.delete(show.id)
@@ -239,10 +281,14 @@ export class LocalShowRepository implements ShowRepository {
     const now = this.now()
     const copied = await this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
       const source = await this.db.shows.get(id)
-      if (!source) throw new AppError('notFound', '演出不存在或已被彻底删除')
+      if (!source) {
+        throw new AppError('notFound', '演出不存在或已被彻底删除')
+      }
       const statusEnums = await this.db.enums.where('field').equals('showStatus').toArray()
       const normal = statusEnums.find((item) => item.builtinCode === DEFAULT_STATUS_CODE)
-      if (!normal) throw new AppError('notFound', '内置状态“正常”不存在，无法复制演出')
+      if (!normal) {
+        throw new AppError('notFound', '内置状态“正常”不存在，无法复制演出')
+      }
       const copied = copyShow(source, {
         now,
         normalStatusId: normal.id,
@@ -263,11 +309,16 @@ export class LocalShowRepository implements ShowRepository {
     const removed: EnumRef[] = []
     const kept: EnumRef[] = []
     for (const [key, ref] of after) {
-      if (before.has(key)) kept.push(ref)
-      else added.push(ref)
+      if (before.has(key)) {
+        kept.push(ref)
+      } else {
+        added.push(ref)
+      }
     }
     for (const [key, ref] of before) {
-      if (!after.has(key)) removed.push(ref)
+      if (!after.has(key)) {
+        removed.push(ref)
+      }
     }
     await this.applyEnumUsageDelta(removed, -1, false, now)
     await this.applyEnumUsageDelta(added, 1, true, now)
@@ -284,26 +335,36 @@ export class LocalShowRepository implements ShowRepository {
     const seen = new Set<string>()
     for (const ref of refs) {
       const key = refKey(ref)
-      if (seen.has(key)) continue
+      if (seen.has(key)) {
+        continue
+      }
       seen.add(key)
       const row = await this.db.enums.get(ref.id)
-      if (!row) continue
+      if (!row) {
+        continue
+      }
       const nextCount = Math.max(0, row.usageCount + delta)
       const nextLastUsedAt = touch ? now : row.lastUsedAt
-      if (nextCount === row.usageCount && nextLastUsedAt === row.lastUsedAt) continue
+      if (nextCount === row.usageCount && nextLastUsedAt === row.lastUsedAt) {
+        continue
+      }
       await this.db.enums.put({ ...row, usageCount: nextCount, lastUsedAt: nextLastUsedAt })
     }
   }
 
   private async cleanupUnreferencedMedia(hashes: (string | undefined)[]): Promise<void> {
     const candidates = new Set(hashes.filter((hash): hash is string => Boolean(hash)))
-    if (candidates.size === 0) return
+    if (candidates.size === 0) {
+      return
+    }
     const remaining = await this.db.shows.toArray()
     for (const hash of candidates) {
       const referenced = remaining.some(
         (show) => show.cover?.hash === hash || show.seatMap?.hash === hash,
       )
-      if (referenced) continue
+      if (referenced) {
+        continue
+      }
       await this.db.media.delete(hash)
       await this.db.blobs.delete(hash)
     }

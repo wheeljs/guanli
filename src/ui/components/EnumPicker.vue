@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
@@ -7,9 +8,9 @@ import IconButton from '@/ui/components/IconButton.vue'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import { useDictList } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
+import { errorMessage } from '@/ui/lib/errors'
 import type { DictItem } from '@/data/ports/dict'
 import type { EnumField } from '@/domain/types'
-import { errorMessage } from '@/ui/lib/errors'
 
 const FIELD_TITLES: Record<EnumField, string> = {
   showType: '演出类型',
@@ -77,7 +78,9 @@ const sheetTitle = computed(() =>
 )
 const deleteMessage = computed(() => {
   const target = pendingDelete.value
-  if (!target) return ''
+  if (!target) {
+    return ''
+  }
   if (target.count > 0) {
     return `「${target.label}」正被 ${target.count} 场演出使用。删除后将从这些演出中移除该选项，是否继续？`
   }
@@ -106,21 +109,28 @@ function selectItem(item: DictItem): void {
 
 function clearSelection(): void {
   emit('update:modelValue', [])
-  if (!props.multiple) open.value = false
+  if (!props.multiple) {
+    open.value = false
+  }
 }
 
 async function createNew(): Promise<void> {
   const label = keywordTrimmed.value
-  if (!label || busy.value) return
+  if (!label || busy.value) {
+    return
+  }
   busy.value = true
   manageError.value = null
   try {
     const [item] = await services.dict.ensure(props.name, [label])
-    if (!item) return
+    if (!item) {
+      return
+    }
     keyword.value = ''
     if (props.multiple) {
-      if (!props.modelValue.includes(item.id))
+      if (!props.modelValue.includes(item.id)) {
         emit('update:modelValue', [...props.modelValue, item.id])
+      }
     } else {
       emit('update:modelValue', [item.id])
       open.value = false
@@ -147,7 +157,9 @@ function backToSelect(): void {
 
 async function saveLabel(): Promise<void> {
   const item = managing.value
-  if (!item || busy.value) return
+  if (!item || busy.value) {
+    return
+  }
   busy.value = true
   manageError.value = null
   try {
@@ -161,7 +173,9 @@ async function saveLabel(): Promise<void> {
 }
 
 async function toggleHidden(item: DictItem): Promise<void> {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   busy.value = true
   manageError.value = null
   try {
@@ -185,7 +199,9 @@ async function askDelete(item: DictItem): Promise<void> {
 
 async function confirmDelete(): Promise<void> {
   const target = pendingDelete.value
-  if (!target || deleting.value) return
+  if (!target || deleting.value) {
+    return
+  }
   deleting.value = true
   try {
     const result = await services.dict.remove(props.name, target.id)
@@ -199,7 +215,9 @@ async function confirmDelete(): Promise<void> {
         ? `已删除「${target.label}」，并从 ${result.affectedShows} 场演出中移除引用`
         : `已删除「${target.label}」`,
     )
-    if (managingId.value === target.id) backToSelect()
+    if (managingId.value === target.id) {
+      backToSelect()
+    }
   } catch (err) {
     pendingDelete.value = null
     manageError.value = errorMessage(err, '删除失败')

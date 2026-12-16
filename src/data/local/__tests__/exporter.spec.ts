@@ -1,9 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { LocalDataLayer } from '@/data/local'
-import type { ImageCompressor } from '@/data/local/media-repository'
+
 import { getTombstones } from '@/data/local/sync-state'
-import type { Show } from '@/domain/types'
 import {
   cleanupLayers,
   createShow,
@@ -12,6 +10,9 @@ import {
   must,
   resolveRefs,
 } from './helpers'
+import type { LocalDataLayer } from '@/data/local'
+import type { ImageCompressor } from '@/data/local/media-repository'
+import type { Show } from '@/domain/types'
 
 function bytesToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength)

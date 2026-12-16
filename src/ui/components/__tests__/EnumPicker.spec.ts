@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import EnumPicker from '@/ui/components/EnumPicker.vue'
 import { createFakeServices, FakeDictService, servicesPlugin } from '@/test/fake-services'
 

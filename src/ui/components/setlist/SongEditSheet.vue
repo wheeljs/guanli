@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
+
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import FormField from '@/ui/components/FormField.vue'
 import TextField from '@/ui/components/TextField.vue'
@@ -26,7 +27,9 @@ const sheetTitle = computed(() => (props.song ? `编辑歌曲「${props.song.tit
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     title.value = props.song?.title ?? ''
     singersText.value = props.song?.singers.join('、') ?? ''
     error.value = null
@@ -38,7 +41,9 @@ function parseSingers(text: string): string[] {
   const result: string[] = []
   for (const raw of text.split(/[,，、/／\r\n]+/)) {
     const name = raw.trim()
-    if (!name || seen.has(name)) continue
+    if (!name || seen.has(name)) {
+      continue
+    }
     seen.add(name)
     result.push(name)
   }

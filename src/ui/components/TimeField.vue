@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+
 import IconButton from '@/ui/components/IconButton.vue'
 
 withDefaults(
@@ -20,7 +21,9 @@ const inputRef = ref<HTMLInputElement | null>(null)
 
 function onInput(event: Event): void {
   const target = event.target
-  if (target instanceof HTMLInputElement) emit('update:modelValue', target.value)
+  if (target instanceof HTMLInputElement) {
+    emit('update:modelValue', target.value)
+  }
 }
 
 function clear(): void {

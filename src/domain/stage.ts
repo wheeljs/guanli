@@ -34,7 +34,9 @@ export function computeStage(
   now: Date,
   statusBuiltinCode?: string | null,
 ): StageResult {
-  if (show.deletedAt) return 'none'
+  if (show.deletedAt) {
+    return 'none'
+  }
 
   const startWall = parseWallDateTime(show.startAt)
   const saleLocal = wallToLocalDate(show.saleStartAt)
@@ -43,14 +45,20 @@ export function computeStage(
   if (startWall) {
     if (startWall.hour !== null && startWall.minute !== null) {
       const startLocal = wallToLocalDate(show.startAt)
-      if (startLocal && now.getTime() >= startLocal.getTime()) return 'past'
+      if (startLocal && now.getTime() >= startLocal.getTime()) {
+        return 'past'
+      }
       return beforeSale ? 'pending' : 'upcoming'
     }
     // 仅日期
     const startDateKey = localDateKey(new Date(startWall.year, startWall.month - 1, startWall.day))
     const todayKey = localDateKey(now)
-    if (todayKey > startDateKey) return 'past'
-    if (todayKey === startDateKey) return beforeSale ? 'pending' : 'upcoming'
+    if (todayKey > startDateKey) {
+      return 'past'
+    }
+    if (todayKey === startDateKey) {
+      return beforeSale ? 'pending' : 'upcoming'
+    }
     return beforeSale ? 'pending' : 'upcoming'
   }
 
@@ -74,7 +82,9 @@ export function computeStage(
 /** 已过去天数（按本地日历日差，当天为 0；未来日期返回 0）；无有效 startAt 返回 null */
 export function daysSinceStart(show: Pick<Show, 'startAt'>, now: Date): number | null {
   const diff = calendarDaysBetween(show.startAt, now)
-  if (diff === null) return null
+  if (diff === null) {
+    return null
+  }
   return Math.max(0, diff)
 }
 
@@ -99,7 +109,9 @@ export function resolveEndAt(
   const duration = show.durationMin
   if (duration !== null && Number.isInteger(duration) && duration > 0) {
     const computed = addMinutes(show.startAt, duration)
-    if (computed) return { at: computed, derived: true }
+    if (computed) {
+      return { at: computed, derived: true }
+    }
   }
   return null
 }
@@ -111,9 +123,13 @@ export function deriveDurationMin(
 ): number | null {
   const start = wallToLocalDate(startAt)
   const end = wallToLocalDate(endAt)
-  if (!start || !end) return null
+  if (!start || !end) {
+    return null
+  }
   const diffMs = end.getTime() - start.getTime()
-  if (diffMs <= 0) return null
+  if (diffMs <= 0) {
+    return null
+  }
   return Math.round(diffMs / 60_000)
 }
 
@@ -121,9 +137,15 @@ export function deriveDurationMin(
 function compareStartAt(a: Show, b: Show, direction: 'asc' | 'desc'): number {
   const aTime = wallToLocalDate(a.startAt)?.getTime() ?? null
   const bTime = wallToLocalDate(b.startAt)?.getTime() ?? null
-  if (aTime === null && bTime === null) return tieBreak(a, b)
-  if (aTime === null) return 1
-  if (bTime === null) return -1
+  if (aTime === null && bTime === null) {
+    return tieBreak(a, b)
+  }
+  if (aTime === null) {
+    return 1
+  }
+  if (bTime === null) {
+    return -1
+  }
   if (aTime !== bTime) {
     return direction === 'desc' ? bTime - aTime : aTime - bTime
   }
@@ -160,10 +182,15 @@ export function groupShowsByStage(
   const buckets = new Map<Stage, Show[]>()
   for (const show of shows) {
     const stage = computeStage(show, now, statusCodeOf(show.statusId))
-    if (stage === 'none') continue
+    if (stage === 'none') {
+      continue
+    }
     const bucket = buckets.get(stage)
-    if (bucket) bucket.push(show)
-    else buckets.set(stage, [show])
+    if (bucket) {
+      bucket.push(show)
+    } else {
+      buckets.set(stage, [show])
+    }
   }
   const groups: StageGroup[] = []
   for (const stage of STAGE_GROUP_ORDER) {

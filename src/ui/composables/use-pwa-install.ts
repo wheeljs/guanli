@@ -36,11 +36,15 @@ export function usePwaInstall() {
 
   async function install(): Promise<boolean> {
     const event = promptEvent.value
-    if (!event) return false
+    if (!event) {
+      return false
+    }
     await event.prompt()
     const choice = await event.userChoice
     promptEvent.value = null
-    if (choice.outcome === 'accepted') installed.value = true
+    if (choice.outcome === 'accepted') {
+      installed.value = true
+    }
     return choice.outcome === 'accepted'
   }
 

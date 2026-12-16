@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { makeShow } from '@/domain/__tests__/fixtures'
 import { defaultFilterCriteria } from '@/domain/filter'
 import {

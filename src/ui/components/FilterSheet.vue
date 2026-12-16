@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import ChipGroup from '@/ui/components/ChipGroup.vue'
-import type { ChipOption } from '@/ui/components/chip-option'
 import { useDictVersion } from '@/ui/composables/use-dict'
-import type { Facets, ShowFilterCriteria } from '@/domain/filter'
 import { ALL_FILTER_VALUE, defaultFilterCriteria } from '@/domain/filter'
 import { STAGE_GROUP_ORDER, STAGE_LABELS } from '@/domain/stage'
+import type { Facets, ShowFilterCriteria } from '@/domain/filter'
+import type { ChipOption } from '@/ui/components/chip-option'
 import type { DictName } from '@/domain/types'
 
 const DICT_NAMES: readonly DictName[] = [
@@ -90,7 +91,9 @@ async function loadFacets(): Promise<void> {
 watch(
   [() => props.open, dictVersion],
   ([open]) => {
-    if (open) void loadFacets()
+    if (open) {
+      void loadFacets()
+    }
   },
   { immediate: true },
 )
@@ -105,7 +108,9 @@ function withAll(options: ChipOption[]): ChipOption[] {
 
 const sections = computed<FilterSection[]>(() => {
   const data = facets.value
-  if (!data) return []
+  if (!data) {
+    return []
+  }
   const result: FilterSection[] = [
     {
       key: 'memorial',
@@ -131,7 +136,9 @@ const sections = computed<FilterSection[]>(() => {
     },
   ]
   const push = (key: keyof ShowFilterCriteria, label: string, options: ChipOption[]): void => {
-    if (options.length > 0) result.push({ key, label, options: withAll(options) })
+    if (options.length > 0) {
+      result.push({ key, label, options: withAll(options) })
+    }
   }
   push('statusId', '状态', idOptions('showStatus', data.statusIds))
   push('typeId', '类型', idOptions('showType', data.typeIds))

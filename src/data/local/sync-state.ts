@@ -34,7 +34,9 @@ export async function setSyncStateValue(
 /** 本机设备标识：首次使用时生成并持久化，用于同步合并与 manifest.generatedBy */
 export async function getOrCreateDeviceId(db: AppDatabase): Promise<string> {
   const existing = await getSyncStateValue<string>(db, 'deviceId')
-  if (typeof existing === 'string' && existing) return existing
+  if (typeof existing === 'string' && existing) {
+    return existing
+  }
   const id = crypto.randomUUID()
   await setSyncStateValue(db, 'deviceId', id)
   return id

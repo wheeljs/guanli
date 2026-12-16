@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
-import type { IconName } from '@/ui/components/app-icons'
 import { formatHalfStars } from '@/domain/rating'
+import type { IconName } from '@/ui/components/app-icons'
 
 const props = withDefaults(
   defineProps<{
@@ -20,8 +21,12 @@ const STARS = [1, 2, 3, 4, 5] as const
 const value = computed(() => props.modelValue ?? 0)
 
 function iconFor(star: number): IconName {
-  if (value.value >= star * 2) return 'star'
-  if (value.value === star * 2 - 1) return 'star-half-stroke'
+  if (value.value >= star * 2) {
+    return 'star'
+  }
+  if (value.value === star * 2 - 1) {
+    return 'star-half-stroke'
+  }
   return 'star'
 }
 
@@ -30,7 +35,9 @@ function starClass(star: number): string {
 }
 
 function pick(halfStars: number): void {
-  if (props.readonly) return
+  if (props.readonly) {
+    return
+  }
   emit('update:modelValue', halfStars)
 }
 

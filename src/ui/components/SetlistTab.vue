@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
@@ -34,8 +35,8 @@ import {
   updateSong,
   type SongLibraryEntry,
 } from '@/domain/setlist'
-import type { Chapter, Setlist, Show, Song } from '@/domain/types'
 import { errorMessage } from '@/ui/lib/errors'
+import type { Chapter, Setlist, Show, Song } from '@/domain/types'
 
 const props = withDefaults(
   defineProps<{
@@ -84,7 +85,9 @@ const clearConfirmOpen = ref(false)
 
 const chapterDeleteMessage = computed(() => {
   const chapter = pendingChapterDelete.value
-  if (!chapter) return ''
+  if (!chapter) {
+    return ''
+  }
   const count = songsInChapter(chapter.id).length
   if (count > 0) {
     return `删除「${chapter.title}」后，其中的 ${count} 首歌曲会回到未分配区末尾。`
@@ -110,7 +113,9 @@ function toggleChapter(chapterId: string): void {
 
 function onAddSongs(text: string): void {
   const result = addSongsFromText(props.modelValue, text)
-  if (result.added.length === 0) return
+  if (result.added.length === 0) {
+    return
+  }
   update(result.setlist)
   showToast(`已添加 ${result.added.length} 首歌曲`)
 }
@@ -158,7 +163,9 @@ function openEditSong(song: Song): void {
 
 function onSongSubmit(payload: { title: string; singers: string[] }): void {
   const song = editingSong.value
-  if (!song) return
+  if (!song) {
+    return
+  }
   update(updateSong(props.modelValue, song.id, payload))
   editingSong.value = null
   showToast('已保存歌曲')
@@ -175,7 +182,9 @@ function onMoveChapter(chapterId: string, direction: 'up' | 'down'): void {
 
 function confirmChapterDelete(): void {
   const chapter = pendingChapterDelete.value
-  if (!chapter) return
+  if (!chapter) {
+    return
+  }
   update(removeChapter(props.modelValue, chapter.id))
   pendingChapterDelete.value = null
   showToast(`已删除章节「${chapter.title}」`)
@@ -197,7 +206,9 @@ function onApplySingers(payload: { scope: 'unassigned' | 'all'; singers: string[
 }
 
 async function loadCandidateShows(): Promise<void> {
-  if (candidateShowsLoading.value) return
+  if (candidateShowsLoading.value) {
+    return
+  }
   candidateShowsLoading.value = true
   try {
     const shows = await services.shows.listAll()
@@ -237,7 +248,9 @@ function onReuseSongs(entries: SongLibraryEntry[]): void {
     props.modelValue,
     entries.map((entry) => ({ title: entry.title, singers: entry.singers })),
   )
-  if (result.added.length === 0) return
+  if (result.added.length === 0) {
+    return
+  }
   update(result.setlist)
   showToast(`已追加 ${result.added.length} 首歌曲`)
 }

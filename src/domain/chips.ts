@@ -45,9 +45,13 @@ export function normalizeChipBar(items: readonly ChipBarItem[]): ChipBarItem[] {
 
   for (const item of items) {
     if (isFixedKey(item.key)) {
-      if (seenFixed.has(item.key)) continue
+      if (seenFixed.has(item.key)) {
+        continue
+      }
       const def = FIXED_CHIP_DEFS.find((d) => d.key === item.key)
-      if (!def) continue
+      if (!def) {
+        continue
+      }
       seenFixed.add(item.key)
       fixed.push({
         key: def.key,
@@ -58,8 +62,12 @@ export function normalizeChipBar(items: readonly ChipBarItem[]): ChipBarItem[] {
       })
       continue
     }
-    if (item.kind !== 'status' || !item.statusEnumId) continue
-    if (seenStatus.has(item.statusEnumId)) continue
+    if (item.kind !== 'status' || !item.statusEnumId) {
+      continue
+    }
+    if (seenStatus.has(item.statusEnumId)) {
+      continue
+    }
     seenStatus.add(item.statusEnumId)
     statusItems.push({
       key: statusChipKey(item.statusEnumId),
@@ -71,7 +79,9 @@ export function normalizeChipBar(items: readonly ChipBarItem[]): ChipBarItem[] {
   }
 
   for (const def of FIXED_CHIP_DEFS) {
-    if (seenFixed.has(def.key)) continue
+    if (seenFixed.has(def.key)) {
+      continue
+    }
     fixed.push({
       key: def.key,
       kind: def.kind,
@@ -108,13 +118,19 @@ export function moveChip(
 ): ChipBarItem[] {
   const list = normalizeChipBar(items)
   const index = list.findIndex((item) => item.key === key)
-  if (index < 0) return list
+  if (index < 0) {
+    return list
+  }
   const target = direction === 'up' ? index - 1 : index + 1
-  if (target < 0 || target >= list.length) return list
+  if (target < 0 || target >= list.length) {
+    return list
+  }
   const next = list.slice()
   const a = next[index]
   const b = next[target]
-  if (!a || !b) return list
+  if (!a || !b) {
+    return list
+  }
   next[index] = b
   next[target] = a
   return next.map((item, order) => ({ ...item, order }))
@@ -142,6 +158,8 @@ export function addStatusChip(items: readonly ChipBarItem[], statusEnumId: strin
 
 /** 移除状态 chip（固定项不可移除，传入固定项 key 时原样返回） */
 export function removeChip(items: readonly ChipBarItem[], key: string): ChipBarItem[] {
-  if (isFixedKey(key)) return normalizeChipBar(items)
+  if (isFixedKey(key)) {
+    return normalizeChipBar(items)
+  }
   return normalizeChipBar(items.filter((item) => item.key !== key))
 }

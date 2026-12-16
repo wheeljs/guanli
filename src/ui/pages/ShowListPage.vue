@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
@@ -15,11 +16,11 @@ import { useDictList, useDictVersion } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
 import { errorMessage } from '@/ui/lib/errors'
 import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
-import type { ShowCardVM } from '@/data/ports/show'
 import { visibleChips } from '@/domain/chips'
 import { defaultFilterCriteria, type ShowFilterCriteria } from '@/domain/filter'
 import { formatMoney } from '@/domain/money'
 import { STAGE_GROUP_ORDER, STAGE_LABELS, type Stage } from '@/domain/stage'
+import type { ShowCardVM } from '@/data/ports/show'
 import type { CardBg, ChipBarItem, Settings } from '@/domain/types'
 
 const services = useServices()
@@ -102,13 +103,19 @@ async function reloadCards(): Promise<void> {
       chip: chip ? { key: chip.key, kind: chip.kind, statusEnumId: chip.statusEnumId } : null,
       criteria: criteria.value,
     })
-    if (token !== loadToken) return
+    if (token !== loadToken) {
+      return
+    }
     cards.value = result
     loadError.value = null
   } catch (err) {
-    if (token === loadToken) loadError.value = errorMessage(err, '加载失败，请重试')
+    if (token === loadToken) {
+      loadError.value = errorMessage(err, '加载失败，请重试')
+    }
   } finally {
-    if (token === loadToken) loading.value = false
+    if (token === loadToken) {
+      loading.value = false
+    }
   }
 }
 
@@ -116,8 +123,9 @@ watch([activeChipKey, criteria], () => void reloadCards(), { deep: true })
 watch(statusVersion, () => void reloadCards())
 
 watch(chips, (list) => {
-  if (!list.some((chip) => chip.key === activeChipKey.value))
+  if (!list.some((chip) => chip.key === activeChipKey.value)) {
     activeChipKey.value = list[0]?.key ?? 'all'
+  }
 })
 
 useDataChanged(() => reloadCards())
@@ -142,7 +150,9 @@ function setCriteria(next: ShowFilterCriteria): void {
 }
 
 async function setShowMemorialBadge(value: boolean): Promise<void> {
-  if (!settings.value) return
+  if (!settings.value) {
+    return
+  }
   const previous = settings.value
   settings.value = { ...previous, showMemorialBadge: value }
   try {
@@ -167,8 +177,12 @@ function cardStyleObject(card: ShowCardVM): Record<string, string> {
 
 function cardContainerClass(card: ShowCardVM): string[] {
   const classes = ['border']
-  if (card.cardStyle === 'emphasis') classes.push('border-2 font-semibold shadow-md')
-  if (card.cardStyle === 'faded') classes.push('opacity-60')
+  if (card.cardStyle === 'emphasis') {
+    classes.push('border-2 font-semibold shadow-md')
+  }
+  if (card.cardStyle === 'faded') {
+    classes.push('opacity-60')
+  }
   return classes
 }
 
@@ -208,7 +222,9 @@ function askDelete(card: ShowCardVM): void {
 
 async function confirmDelete(): Promise<void> {
   const target = deleteTarget.value
-  if (!target || deleting.value) return
+  if (!target || deleting.value) {
+    return
+  }
   deleting.value = true
   try {
     await services.shows.softDelete(target.id)

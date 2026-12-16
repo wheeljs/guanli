@@ -19,8 +19,11 @@ export function normalizeSetlist(setlist: Setlist): Setlist {
   const groups = new Map<string, { song: Song; index: number }[]>()
   const addToGroup = (key: string, song: Song, index: number) => {
     const list = groups.get(key)
-    if (list) list.push({ song, index })
-    else groups.set(key, [{ song, index }])
+    if (list) {
+      list.push({ song, index })
+    } else {
+      groups.set(key, [{ song, index }])
+    }
   }
 
   setlist.songs.forEach((song, index) => {
@@ -33,7 +36,9 @@ export function normalizeSetlist(setlist: Setlist): Setlist {
   const songs: Song[] = []
   for (const key of orderedKeys) {
     const entries = groups.get(key)
-    if (!entries) continue
+    if (!entries) {
+      continue
+    }
     entries.sort((a, b) => a.song.order - b.song.order || a.index - b.index)
     entries.forEach((entry, order) => {
       songs.push({
@@ -67,10 +72,18 @@ export function emptySetlist(): Setlist {
 const CN_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
 
 function chineseNumber(n: number): string {
-  if (n <= 0) return String(n)
-  if (n < 10) return CN_DIGITS[n] ?? String(n)
-  if (n === 10) return '十'
-  if (n < 20) return `十${CN_DIGITS[n - 10] ?? ''}`
+  if (n <= 0) {
+    return String(n)
+  }
+  if (n < 10) {
+    return CN_DIGITS[n] ?? String(n)
+  }
+  if (n === 10) {
+    return '十'
+  }
+  if (n < 20) {
+    return `十${CN_DIGITS[n - 10] ?? ''}`
+  }
   if (n < 100) {
     const tens = Math.floor(n / 10)
     const ones = n % 10
@@ -80,8 +93,12 @@ function chineseNumber(n: number): string {
     const hundreds = Math.floor(n / 100)
     const rest = n % 100
     const prefix = `${CN_DIGITS[hundreds] ?? ''}百`
-    if (rest === 0) return prefix
-    if (rest < 10) return `${prefix}零${CN_DIGITS[rest] ?? ''}`
+    if (rest === 0) {
+      return prefix
+    }
+    if (rest < 10) {
+      return `${prefix}零${CN_DIGITS[rest] ?? ''}`
+    }
     return `${prefix}${chineseNumber(rest)}`
   }
   return String(n)
@@ -105,7 +122,9 @@ function normalizeSingers(singers: readonly string[]): string[] {
   const result: string[] = []
   for (const raw of singers) {
     const name = raw.trim()
-    if (!name || seen.has(name)) continue
+    if (!name || seen.has(name)) {
+      continue
+    }
     seen.add(name)
     result.push(name)
   }
@@ -115,7 +134,9 @@ function normalizeSingers(singers: readonly string[]): string[] {
 function maxOrderInGroup(songs: readonly Song[], chapterId: string | null): number {
   let max = -1
   for (const song of songs) {
-    if (song.chapterId === chapterId && song.order > max) max = song.order
+    if (song.chapterId === chapterId && song.order > max) {
+      max = song.order
+    }
   }
   return max
 }
@@ -139,7 +160,9 @@ export function addSongs(
   const added: Song[] = []
   for (const entry of entries) {
     const title = (typeof entry === 'string' ? entry : entry.title).trim()
-    if (!title) continue
+    if (!title) {
+      continue
+    }
     const singers = typeof entry === 'string' ? [] : normalizeSingers(entry.singers ?? [])
     added.push({
       id: newId(),
@@ -150,7 +173,9 @@ export function addSongs(
     })
     nextOrder += 1
   }
-  if (added.length === 0) return { setlist: base, added }
+  if (added.length === 0) {
+    return { setlist: base, added }
+  }
   return {
     setlist: normalizeSetlist({ ...base, songs: [...base.songs, ...added] }),
     added,
@@ -192,7 +217,9 @@ export function addChapter(
 
 export function renameChapter(setlist: Setlist, chapterId: string, title: string): Setlist {
   const nextTitle = title.trim()
-  if (!nextTitle) return normalizeSetlist(setlist)
+  if (!nextTitle) {
+    return normalizeSetlist(setlist)
+  }
   return normalizeSetlist({
     chapters: setlist.chapters.map((chapter) =>
       chapter.id === chapterId ? { ...chapter, title: nextTitle } : chapter,
@@ -204,7 +231,9 @@ export function renameChapter(setlist: Setlist, chapterId: string, title: string
 /** 删除章节：章内歌曲回到未分配区末尾（保持相对顺序） */
 export function removeChapter(setlist: Setlist, chapterId: string): Setlist {
   const base = normalizeSetlist(setlist)
-  if (!base.chapters.some((chapter) => chapter.id === chapterId)) return base
+  if (!base.chapters.some((chapter) => chapter.id === chapterId)) {
+    return base
+  }
   const chapters = base.chapters.filter((chapter) => chapter.id !== chapterId)
   let nextOrder = listUnassignedSongs(base).length
   const orphaned = listChapterSongs(base, chapterId).map((song) => ({
@@ -224,13 +253,19 @@ export function moveChapter(
 ): Setlist {
   const base = normalizeSetlist(setlist)
   const index = base.chapters.findIndex((chapter) => chapter.id === chapterId)
-  if (index < 0) return base
+  if (index < 0) {
+    return base
+  }
   const target = direction === 'up' ? index - 1 : index + 1
-  if (target < 0 || target >= base.chapters.length) return base
+  if (target < 0 || target >= base.chapters.length) {
+    return base
+  }
   const chapters = base.chapters.slice()
   const a = chapters[index]
   const b = chapters[target]
-  if (!a || !b) return base
+  if (!a || !b) {
+    return base
+  }
   chapters[index] = b
   chapters[target] = a
   const reordered = chapters.map((chapter, order) => ({ ...chapter, order }))
@@ -247,14 +282,20 @@ export function assignSongsToChapter(
   songIds: readonly string[],
 ): Setlist {
   const base = normalizeSetlist(setlist)
-  if (!base.chapters.some((chapter) => chapter.id === chapterId)) return base
+  if (!base.chapters.some((chapter) => chapter.id === chapterId)) {
+    return base
+  }
   const selected = new Set(songIds)
-  if (selected.size === 0) return base
+  if (selected.size === 0) {
+    return base
+  }
   const orderedIds = songIds.filter((id, index) => songIds.indexOf(id) === index)
   const targets = orderedIds
     .map((id) => base.songs.find((song) => song.id === id))
     .filter((song): song is Song => song !== undefined)
-  if (targets.length === 0) return base
+  if (targets.length === 0) {
+    return base
+  }
 
   const remaining = base.songs.filter((song) => !selected.has(song.id))
   let nextOrder = maxOrderInGroup(remaining, chapterId) + 1
@@ -282,7 +323,9 @@ export function updateSong(
 ): Setlist {
   const base = normalizeSetlist(setlist)
   const songs = base.songs.map((song) => {
-    if (song.id !== songId) return song
+    if (song.id !== songId) {
+      return song
+    }
     const nextTitle = patch.title === undefined ? song.title : patch.title.trim() || song.title
     const nextSingers = patch.singers === undefined ? song.singers : normalizeSingers(patch.singers)
     return { ...song, title: nextTitle, singers: nextSingers }
@@ -313,11 +356,15 @@ export interface ApplySingersResult {
 export function applySingers(setlist: Setlist, options: ApplySingersOptions): ApplySingersResult {
   const base = normalizeSetlist(setlist)
   const singers = normalizeSingers(options.singers)
-  if (singers.length === 0) return { setlist: base, updatedCount: 0 }
+  if (singers.length === 0) {
+    return { setlist: base, updatedCount: 0 }
+  }
   let updatedCount = 0
   const songs = base.songs.map((song) => {
     const inScope = options.scope === 'all' || song.chapterId === null
-    if (!inScope) return song
+    if (!inScope) {
+      return song
+    }
     updatedCount += 1
     return { ...song, singers: singers.slice() }
   })
@@ -354,7 +401,9 @@ export function appendSetlist(
 ): Setlist {
   const base = normalizeSetlist(target)
   const incoming = cloneSetlist(source, newId)
-  if (incoming.chapters.length === 0 && incoming.songs.length === 0) return base
+  if (incoming.chapters.length === 0 && incoming.songs.length === 0) {
+    return base
+  }
 
   let nextChapterOrder = base.chapters.length
   const chapters = [
@@ -391,10 +440,14 @@ export function buildSongLibrary(shows: readonly Show[]): SongLibraryEntry[] {
   const buckets = new Map<string, Bucket>()
   let index = 0
   for (const show of shows) {
-    if (show.deletedAt) continue
+    if (show.deletedAt) {
+      continue
+    }
     for (const song of show.setlist.songs) {
       const key = song.title.trim()
-      if (!key) continue
+      if (!key) {
+        continue
+      }
       let bucket = buckets.get(key)
       if (!bucket) {
         bucket = { title: key, count: 0, singerCounts: new Map(), firstIndex: index }

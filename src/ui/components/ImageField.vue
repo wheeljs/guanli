@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
 import IconButton from '@/ui/components/IconButton.vue'
 import MediaImage from '@/ui/components/MediaImage.vue'
 import { useServices } from '@/app/providers'
+import { errorMessage } from '@/ui/lib/errors'
 import type { MediaKind } from '@/data/ports/media'
 import type { MediaRef } from '@/domain/types'
-import { errorMessage } from '@/ui/lib/errors'
 
 const props = defineProps<{
   modelValue: MediaRef | null
@@ -27,10 +28,14 @@ function pick(): void {
 
 async function onFileChange(event: Event): Promise<void> {
   const target = event.target
-  if (!(target instanceof HTMLInputElement)) return
+  if (!(target instanceof HTMLInputElement)) {
+    return
+  }
   const file = target.files?.[0]
   target.value = ''
-  if (!file) return
+  if (!file) {
+    return
+  }
   busy.value = true
   error.value = null
   try {

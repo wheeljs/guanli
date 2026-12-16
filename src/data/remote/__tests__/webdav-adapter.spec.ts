@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+
 import { AppError } from '@/data/ports/errors'
-import type { WebDavConfig } from '@/data/ports/sync'
 import { WebDavAdapter } from '@/data/remote/webdav-adapter'
+import type { WebDavConfig } from '@/data/ports/sync'
 
 interface RecordedRequest {
   method: string
@@ -87,16 +88,24 @@ describe('WebDavAdapter', () => {
       makeResponse(200, { body: '{"schemaVersion":1}', headers: { ETag: '"v1"' } }),
     )
     const result = await adapter.getManifest()
-    if (!result) throw new Error('预期读取到 manifest')
+    if (!result) {
+      throw new Error('预期读取到 manifest')
+    }
     expect(result.etag).toBe('"v1"')
     expect(new TextDecoder().decode(result.bytes)).toBe('{"schemaVersion":1}')
   })
 
   it('putManifest 自动创建目录（PROPFIND 404 → MKCOL）并携带 If-Match', async () => {
     const { adapter, requests } = setup((request) => {
-      if (request.method === 'PROPFIND') return makeResponse(404)
-      if (request.method === 'MKCOL') return makeResponse(201)
-      if (request.method === 'PUT') return makeResponse(201, { headers: { ETag: '"v2"' } })
+      if (request.method === 'PROPFIND') {
+        return makeResponse(404)
+      }
+      if (request.method === 'MKCOL') {
+        return makeResponse(201)
+      }
+      if (request.method === 'PUT') {
+        return makeResponse(201, { headers: { ETag: '"v2"' } })
+      }
       return makeResponse(500)
     })
     const bytes = new TextEncoder().encode('{"schemaVersion":1}')
@@ -111,7 +120,9 @@ describe('WebDavAdapter', () => {
 
   it('testConnection 检查并确保同步目录存在', async () => {
     const { adapter, requests } = setup((request) => {
-      if (request.method === 'PROPFIND') return makeResponse(207)
+      if (request.method === 'PROPFIND') {
+        return makeResponse(207)
+      }
       return makeResponse(500)
     })
     await adapter.testConnection()
@@ -129,7 +140,9 @@ describe('WebDavAdapter', () => {
     expect(await missing.adapter.blobExists('abc')).toBe(false)
 
     const fallback = setup((request) => {
-      if (request.method === 'HEAD') return makeResponse(405)
+      if (request.method === 'HEAD') {
+        return makeResponse(405)
+      }
       return makeResponse(207)
     })
     expect(await fallback.adapter.blobExists('abc')).toBe(true)
@@ -139,10 +152,18 @@ describe('WebDavAdapter', () => {
   it('putBlob 创建 blobs 目录后上传，getBlob 读取二进制', async () => {
     const payload = new Uint8Array([1, 2, 3])
     const { adapter, requests } = setup((request) => {
-      if (request.method === 'PROPFIND') return makeResponse(207)
-      if (request.method === 'MKCOL') return makeResponse(201)
-      if (request.method === 'PUT') return makeResponse(201)
-      if (request.method === 'GET') return makeResponse(200, { body: payload })
+      if (request.method === 'PROPFIND') {
+        return makeResponse(207)
+      }
+      if (request.method === 'MKCOL') {
+        return makeResponse(201)
+      }
+      if (request.method === 'PUT') {
+        return makeResponse(201)
+      }
+      if (request.method === 'GET') {
+        return makeResponse(200, { body: payload })
+      }
       return makeResponse(500)
     })
     await adapter.putBlob('hash1', payload)
@@ -160,7 +181,9 @@ describe('WebDavAdapter', () => {
     await expectAppErrorCode(forbidden.adapter.getManifest(), 'auth')
 
     const precondition = setup((request) => {
-      if (request.method === 'PROPFIND') return makeResponse(207)
+      if (request.method === 'PROPFIND') {
+        return makeResponse(207)
+      }
       return makeResponse(412)
     })
     await expectAppErrorCode(

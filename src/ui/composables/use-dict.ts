@@ -7,6 +7,7 @@ import {
   type MaybeRefOrGetter,
   type Ref,
 } from 'vue'
+
 import { useServices } from '@/app/providers'
 import type { DictItem, DictListOptions } from '@/data/ports/dict'
 import type { DictName } from '@/domain/types'
@@ -22,7 +23,9 @@ export function useDictVersion(names: readonly DictName[]): Ref<number> {
 
   onMounted(() => {
     unsubscribe = dict.onChange((changed) => {
-      if (changed.some((name) => names.includes(name))) version.value += 1
+      if (changed.some((name) => names.includes(name))) {
+        version.value += 1
+      }
     })
   })
 
@@ -58,13 +61,19 @@ export function useDictList(
     loading.value = true
     try {
       const result = await dict.list(name, toValue(options))
-      if (current !== sequence) return
+      if (current !== sequence) {
+        return
+      }
       items.value = result
       error.value = null
     } catch {
-      if (current === sequence) error.value = '加载失败'
+      if (current === sequence) {
+        error.value = '加载失败'
+      }
     } finally {
-      if (current === sequence) loading.value = false
+      if (current === sequence) {
+        loading.value = false
+      }
     }
   }
 
@@ -107,9 +116,13 @@ export function useDictItem(
       loading.value = true
       try {
         const result = await dict.resolve(name, value)
-        if (current === sequence) item.value = result
+        if (current === sequence) {
+          item.value = result
+        }
       } finally {
-        if (current === sequence) loading.value = false
+        if (current === sequence) {
+          loading.value = false
+        }
       }
     },
     { immediate: true },

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, afterEach } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+
 import ShowListPage from '@/ui/pages/ShowListPage.vue'
 import { createFakeServices, makeCard, servicesPlugin } from '@/test/fake-services'
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
@@ -7,9 +8,9 @@ import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
 import IconButton from '@/ui/components/IconButton.vue'
 import { useDictList } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
+import { errorMessage } from '@/ui/lib/errors'
 import type { DictItem } from '@/data/ports/dict'
 import type { ArtistMember } from '@/domain/types'
-import { errorMessage } from '@/ui/lib/errors'
 
 const props = withDefaults(
   defineProps<{
@@ -61,7 +62,9 @@ const canCreate = computed(() => keywordTrimmed.value.length > 0 && !exactExists
 const selectedLabels = computed(() =>
   props.modelValue.map((id) => {
     const item = items.value.find((entry) => entry.id === id)
-    if (!item) return '已删除项'
+    if (!item) {
+      return '已删除项'
+    }
     const note = item.profile?.note
     return note ? `${item.label}（${note}）` : item.label
   }),
@@ -75,7 +78,9 @@ const sheetTitle = computed(() =>
 )
 const deleteMessage = computed(() => {
   const target = pendingDelete.value
-  if (!target) return ''
+  if (!target) {
+    return ''
+  }
   if (target.count > 0) {
     return `「${target.label}」正被 ${target.count} 场演出使用（含嘉宾）。删除后将从这些演出中移除该艺人，是否继续？`
   }
@@ -109,21 +114,28 @@ function selectItem(item: DictItem): void {
 
 function clearSelection(): void {
   emit('update:modelValue', [])
-  if (!props.multiple) open.value = false
+  if (!props.multiple) {
+    open.value = false
+  }
 }
 
 async function createNew(): Promise<void> {
   const label = keywordTrimmed.value
-  if (!label || busy.value) return
+  if (!label || busy.value) {
+    return
+  }
   busy.value = true
   manageError.value = null
   try {
     const [item] = await services.dict.ensure('artist', [label])
-    if (!item) return
+    if (!item) {
+      return
+    }
     keyword.value = ''
     if (props.multiple) {
-      if (!props.modelValue.includes(item.id))
+      if (!props.modelValue.includes(item.id)) {
         emit('update:modelValue', [...props.modelValue, item.id])
+      }
     } else {
       emit('update:modelValue', [item.id])
       open.value = false
@@ -157,11 +169,15 @@ function addMembersFromText(): void {
     .split(/[\n,，、/]+/)
     .map((name) => name.trim())
     .filter(Boolean)
-  if (names.length === 0) return
+  if (names.length === 0) {
+    return
+  }
   const existing = new Set(editMembers.value.map((member) => member.name))
   const next = editMembers.value.slice()
   for (const name of names) {
-    if (existing.has(name)) continue
+    if (existing.has(name)) {
+      continue
+    }
     existing.add(name)
     next.push({ id: crypto.randomUUID(), name })
   }
@@ -175,14 +191,20 @@ function removeMember(id: string): void {
 
 function onImportChange(event: Event): void {
   const target = event.target
-  if (!(target instanceof HTMLSelectElement)) return
+  if (!(target instanceof HTMLSelectElement)) {
+    return
+  }
   const source = items.value.find((item) => item.id === target.value)
   importSourceId.value = ''
-  if (!source?.profile) return
+  if (!source?.profile) {
+    return
+  }
   const existing = new Set(editMembers.value.map((member) => member.name))
   const next = editMembers.value.slice()
   for (const member of source.profile.members) {
-    if (existing.has(member.name)) continue
+    if (existing.has(member.name)) {
+      continue
+    }
     existing.add(member.name)
     next.push({ id: crypto.randomUUID(), name: member.name })
   }
@@ -191,7 +213,9 @@ function onImportChange(event: Event): void {
 
 async function saveArtist(): Promise<void> {
   const id = editId.value
-  if (!id || busy.value) return
+  if (!id || busy.value) {
+    return
+  }
   const name = editName.value.trim()
   if (!name) {
     manageError.value = '名称不能为空'
@@ -219,7 +243,9 @@ async function saveArtist(): Promise<void> {
 
 async function askDelete(): Promise<void> {
   const item = editing.value
-  if (!item) return
+  if (!item) {
+    return
+  }
   try {
     const count = await services.dict.impactCount('artist', item.id)
     pendingDelete.value = { id: item.id, label: item.label, count }
@@ -230,7 +256,9 @@ async function askDelete(): Promise<void> {
 
 async function confirmDelete(): Promise<void> {
   const target = pendingDelete.value
-  if (!target || deleting.value) return
+  if (!target || deleting.value) {
+    return
+  }
   deleting.value = true
   try {
     const result = await services.dict.remove('artist', target.id)
@@ -244,7 +272,9 @@ async function confirmDelete(): Promise<void> {
         ? `已删除「${target.label}」，并从 ${result.affectedShows} 场演出中移除`
         : `已删除「${target.label}」`,
     )
-    if (editId.value === target.id) backToSelect()
+    if (editId.value === target.id) {
+      backToSelect()
+    }
   } catch (err) {
     pendingDelete.value = null
     manageError.value = errorMessage(err, '删除失败')

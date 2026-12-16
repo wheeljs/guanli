@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
+
 import MoneyInput from '@/ui/components/MoneyInput.vue'
 import type { Money } from '@/domain/types'
 

@@ -1,9 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { makeShow } from '@/domain/__tests__/fixtures'
-import type { Setlist, Show } from '@/domain/types'
 import SetlistTab from '@/ui/components/SetlistTab.vue'
 import { createFakeServices, FakeDictService, servicesPlugin } from '@/test/fake-services'
+import type { Setlist, Show } from '@/domain/types'
 
 const mounted: { unmount(): void }[] = []
 
@@ -51,13 +52,17 @@ function setup(initial: Setlist, options: SetupOptions = {}) {
 
 function lastEmitted(updates: Setlist[]): Setlist {
   const last = updates.at(-1)
-  if (!last) throw new Error('未触发 update:modelValue')
+  if (!last) {
+    throw new Error('未触发 update:modelValue')
+  }
   return last
 }
 
 async function openActionSheet(wrapper: ReturnType<typeof setup>['wrapper'], text: string) {
   const button = wrapper.findAll('button').find((item) => item.text() === text)
-  if (!button) throw new Error(`未找到按钮：${text}`)
+  if (!button) {
+    throw new Error(`未找到按钮：${text}`)
+  }
   await button.trigger('click')
   await flushPromises()
 }
@@ -68,13 +73,17 @@ async function clickLabel(wrapper: ReturnType<typeof setup>['wrapper'], label: s
 }
 
 function setInput(input: HTMLInputElement | HTMLTextAreaElement | null, value: string): void {
-  if (!input) throw new Error('未找到输入框')
+  if (!input) {
+    throw new Error('未找到输入框')
+  }
   input.value = value
   input.dispatchEvent(new Event('input'))
 }
 
 afterEach(() => {
-  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  for (const wrapper of mounted.splice(0)) {
+    wrapper.unmount()
+  }
   document.body.innerHTML = ''
 })
 

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+
 import { useServices } from '@/app/providers'
 
 export interface UseMediaUrlResult {
@@ -34,15 +35,21 @@ export function useMediaUrl(hash: MaybeRefOrGetter<string | null | undefined>): 
       loading.value = true
       try {
         const blob = await media.get(value)
-        if (current !== sequence) return
+        if (current !== sequence) {
+          return
+        }
         if (blob && typeof URL.createObjectURL === 'function') {
           currentUrl = URL.createObjectURL(blob)
           url.value = currentUrl
         }
       } catch {
-        if (current === sequence) url.value = null
+        if (current === sequence) {
+          url.value = null
+        }
       } finally {
-        if (current === sequence) loading.value = false
+        if (current === sequence) {
+          loading.value = false
+        }
       }
     },
     { immediate: true },

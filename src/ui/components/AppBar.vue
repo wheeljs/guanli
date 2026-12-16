@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+
 import IconButton from '@/ui/components/IconButton.vue'
 
 const props = withDefaults(defineProps<{ title: string; fallbackTo?: string }>(), {
@@ -10,8 +11,11 @@ const router = useRouter()
 
 function goBack(): void {
   const canGoBack = Boolean(router.options.history.state.back)
-  if (canGoBack) router.back()
-  else void router.push(props.fallbackTo)
+  if (canGoBack) {
+    router.back()
+  } else {
+    void router.push(props.fallbackTo)
+  }
 }
 </script>
 

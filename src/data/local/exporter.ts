@@ -1,7 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
-import type { DictService } from '@/data/ports/dict'
+
 import { AppError } from '@/data/ports/errors'
-import type { CatalogExporter, ImportMode, ImportResult } from '@/data/ports/export'
 import { mergeSnapshots, type SnapshotCollections } from '@/data/sync/merge'
 import {
   SCHEMA_VERSION,
@@ -10,11 +9,13 @@ import {
   validateManifest,
   type SyncManifest,
 } from '@/data/sync/manifest'
-import type { Artist, EnumItem, MediaMeta, Show } from '@/domain/types'
-import type { AppDatabase, BlobRow } from './db'
 import { ensureBuiltinEnums } from './seed'
 import { createDefaultSettings, LocalSettingsRepository } from './settings-repository'
 import { getOrCreateDeviceId, getSyncStateValue, getTombstones } from './sync-state'
+import type { AppDatabase, BlobRow } from './db'
+import type { Artist, EnumItem, MediaMeta, Show } from '@/domain/types'
+import type { CatalogExporter, ImportMode, ImportResult } from '@/data/ports/export'
+import type { DictService } from '@/data/ports/dict'
 
 export interface LocalCatalogExporterOptions {
   now?: () => string
@@ -32,13 +33,17 @@ function bytesToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 
 function indexById<T extends { id: string }>(items: readonly T[]): Record<string, T> {
   const result: Record<string, T> = {}
-  for (const item of items) result[item.id] = item
+  for (const item of items) {
+    result[item.id] = item
+  }
   return result
 }
 
 function indexByHash(items: readonly MediaMeta[]): Record<string, MediaMeta> {
   const result: Record<string, MediaMeta> = {}
-  for (const item of items) result[item.hash] = item
+  for (const item of items) {
+    result[item.hash] = item
+  }
   return result
 }
 
@@ -130,9 +135,13 @@ export class LocalCatalogExporter implements CatalogExporter {
 
     const blobs: ImportedBlob[] = []
     for (const [path, data] of Object.entries(entries)) {
-      if (!path.startsWith('blobs/')) continue
+      if (!path.startsWith('blobs/')) {
+        continue
+      }
       const hash = path.slice('blobs/'.length)
-      if (!hash) continue
+      if (!hash) {
+        continue
+      }
       blobs.push({ hash, bytes: data })
     }
 
@@ -154,7 +163,9 @@ export class LocalCatalogExporter implements CatalogExporter {
     const metaRows = Object.values(manifest.media)
     const blobRows: BlobRow[] = []
     for (const blob of blobs) {
-      if (!manifest.media[blob.hash]) continue
+      if (!manifest.media[blob.hash]) {
+        continue
+      }
       blobRows.push({
         hash: blob.hash,
         data: bytesToArrayBuffer(blob.bytes),
@@ -186,7 +197,9 @@ export class LocalCatalogExporter implements CatalogExporter {
           .where('key')
           .startsWith('tombstone:')
           .primaryKeys()
-        if (tombstoneKeys.length > 0) await this.db.syncState.bulkDelete(tombstoneKeys)
+        if (tombstoneKeys.length > 0) {
+          await this.db.syncState.bulkDelete(tombstoneKeys)
+        }
 
         await this.db.shows.bulkPut(Object.values(manifest.shows))
         await this.db.artists.bulkPut(Object.values(manifest.artists))
@@ -206,7 +219,9 @@ export class LocalCatalogExporter implements CatalogExporter {
       },
     )
 
-    if (Object.keys(manifest.enums).length === 0) await ensureBuiltinEnums(this.db)
+    if (Object.keys(manifest.enums).length === 0) {
+      await ensureBuiltinEnums(this.db)
+    }
 
     return {
       mode: 'replace',
@@ -272,13 +287,19 @@ export class LocalCatalogExporter implements CatalogExporter {
       ],
       async () => {
         for (const id of Object.keys(local.shows)) {
-          if (!merged.shows[id]) await this.db.shows.delete(id)
+          if (!merged.shows[id]) {
+            await this.db.shows.delete(id)
+          }
         }
         for (const id of Object.keys(local.artists)) {
-          if (!merged.artists[id]) await this.db.artists.delete(id)
+          if (!merged.artists[id]) {
+            await this.db.artists.delete(id)
+          }
         }
         for (const id of Object.keys(local.enums)) {
-          if (!merged.enums[id]) await this.db.enums.delete(id)
+          if (!merged.enums[id]) {
+            await this.db.enums.delete(id)
+          }
         }
 
         await this.db.shows.bulkPut(Object.values(merged.shows))
@@ -300,9 +321,13 @@ export class LocalCatalogExporter implements CatalogExporter {
 
         for (const hash of Object.keys(merged.media)) {
           const blob = blobByHash.get(hash)
-          if (!blob) continue
+          if (!blob) {
+            continue
+          }
           const existing = await this.db.blobs.get(hash)
-          if (existing) continue
+          if (existing) {
+            continue
+          }
           await this.db.blobs.put({
             hash,
             data: bytesToArrayBuffer(blob.bytes),
@@ -312,7 +337,9 @@ export class LocalCatalogExporter implements CatalogExporter {
       },
     )
 
-    if (Object.keys(merged.enums).length === 0) await ensureBuiltinEnums(this.db)
+    if (Object.keys(merged.enums).length === 0) {
+      await ensureBuiltinEnums(this.db)
+    }
 
     return {
       mode: 'merge',

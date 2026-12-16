@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import ChipGroup from '@/ui/components/ChipGroup.vue'
-import type { ChipOption } from '@/ui/components/chip-option'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
 import FormField from '@/ui/components/FormField.vue'
 import TextField from '@/ui/components/TextField.vue'
 import { usePwaInstall } from '@/ui/composables/use-pwa-install'
 import { showToast } from '@/ui/composables/use-toast'
-import type { ImportMode } from '@/data/ports/export'
-import type { SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import { errorMessage } from '@/ui/lib/errors'
 import { formatIsoDateTime } from '@/ui/lib/format'
+import type { SyncStatus, WebDavConfig } from '@/data/ports/sync'
+import type { ImportMode } from '@/data/ports/export'
+import type { ChipOption } from '@/ui/components/chip-option'
 
 const DEFAULT_BASE_PATH = 'guanli-data'
 const APP_VERSION = '0.1.0'
@@ -76,7 +77,9 @@ async function refreshStatus(): Promise<void> {
 
 async function refresh(options: { showLoading?: boolean } = {}): Promise<void> {
   const showLoading = options.showLoading ?? false
-  if (showLoading) loading.value = true
+  if (showLoading) {
+    loading.value = true
+  }
   try {
     const [config, nextStatus] = await Promise.all([
       services.sync.getConfig(),
@@ -87,7 +90,9 @@ async function refresh(options: { showLoading?: boolean } = {}): Promise<void> {
   } catch (error) {
     showToast(errorMessage(error, '加载同步设置失败'), 'error')
   } finally {
-    if (showLoading) loading.value = false
+    if (showLoading) {
+      loading.value = false
+    }
   }
 }
 
@@ -96,7 +101,9 @@ onMounted(() => {
 })
 
 async function testConnection(): Promise<void> {
-  if (testing.value) return
+  if (testing.value) {
+    return
+  }
   if (!baseUrl.value.trim()) {
     showToast('请先填写 WebDAV 服务地址', 'error')
     return
@@ -113,7 +120,9 @@ async function testConnection(): Promise<void> {
 }
 
 async function saveConfig(): Promise<void> {
-  if (saving.value) return
+  if (saving.value) {
+    return
+  }
   if (!baseUrl.value.trim()) {
     showToast('请先填写 WebDAV 服务地址', 'error')
     return
@@ -131,7 +140,9 @@ async function saveConfig(): Promise<void> {
 }
 
 async function syncNow(): Promise<void> {
-  if (syncing.value) return
+  if (syncing.value) {
+    return
+  }
   if (!status.value?.configured) {
     showToast('请先保存 WebDAV 数据源配置', 'error')
     return
@@ -150,7 +161,9 @@ async function syncNow(): Promise<void> {
 }
 
 async function exportZip(): Promise<void> {
-  if (exporting.value) return
+  if (exporting.value) {
+    return
+  }
   exporting.value = true
   try {
     const blob = await services.exporter.exportZip()
@@ -177,17 +190,23 @@ function chooseImportFile(): void {
 
 function onImportFileChange(event: Event): void {
   const input = event.target
-  if (!(input instanceof HTMLInputElement)) return
+  if (!(input instanceof HTMLInputElement)) {
+    return
+  }
   const file = input.files?.[0] ?? null
   input.value = ''
-  if (!file) return
+  if (!file) {
+    return
+  }
   pendingImportFile.value = file
   importMode.value = 'merge'
   importSheetOpen.value = true
 }
 
 function confirmImport(): void {
-  if (!pendingImportFile.value) return
+  if (!pendingImportFile.value) {
+    return
+  }
   importSheetOpen.value = false
   if (importMode.value === 'replace') {
     replaceConfirmOpen.value = true
@@ -203,7 +222,9 @@ function onReplaceConfirmed(): void {
 
 async function runImport(mode: ImportMode): Promise<void> {
   const file = pendingImportFile.value
-  if (!file || importing.value) return
+  if (!file || importing.value) {
+    return
+  }
   importing.value = true
   try {
     const result = await services.exporter.importZip(file, mode)
@@ -223,7 +244,9 @@ async function runImport(mode: ImportMode): Promise<void> {
 
 async function triggerInstall(): Promise<void> {
   const accepted = await install()
-  if (accepted) showToast('已安装到桌面', 'success')
+  if (accepted) {
+    showToast('已安装到桌面', 'success')
+  }
 }
 </script>
 

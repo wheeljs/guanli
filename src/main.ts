@@ -1,5 +1,6 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
+
 import { installServices } from '@/app/providers'
 import { router } from '@/app/router'
 import { createLocalDataLayer } from '@/data/local'
@@ -19,7 +20,9 @@ async function bootstrap(): Promise<void> {
     void layer.sync.syncNow().catch(() => undefined)
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') trySync()
+    if (document.visibilityState === 'visible') {
+      trySync()
+    }
   })
   window.addEventListener('online', trySync)
 

@@ -1,7 +1,7 @@
+import { compressImage, type CompressedImage } from './image'
 import type { MediaKind, MediaRepository } from '@/data/ports/media'
 import type { MediaMeta, MediaRef } from '@/domain/types'
 import type { AppDatabase } from './db'
-import { compressImage, type CompressedImage } from './image'
 
 export type ImageCompressor = (file: Blob, kind: MediaKind) => Promise<CompressedImage>
 
@@ -37,7 +37,9 @@ export class LocalMediaRepository implements MediaRepository {
     const data = await compressed.blob.arrayBuffer()
     const hash = await sha256Hex(data)
     const existing = await this.db.media.get(hash)
-    if (existing) return { hash }
+    if (existing) {
+      return { hash }
+    }
 
     const meta: MediaMeta = {
       hash,
@@ -66,7 +68,9 @@ export class LocalMediaRepository implements MediaRepository {
       }
       row = await this.db.blobs.get(hash)
     }
-    if (!row) return undefined
+    if (!row) {
+      return undefined
+    }
     return new Blob([row.data], { type: meta?.mime ?? 'application/octet-stream' })
   }
 

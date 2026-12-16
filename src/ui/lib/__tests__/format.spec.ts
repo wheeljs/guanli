@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { cardSurfaceStyle, formatIsoDateTime, formatWallLabel, textOrDash } from '@/ui/lib/format'
 
 describe('format 展示辅助', () => {

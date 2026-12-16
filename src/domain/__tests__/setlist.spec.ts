@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
   addChapter,
   addSongs,
@@ -23,8 +24,8 @@ import {
   reusableSetlistSources,
   updateSong,
 } from '../setlist'
-import type { Setlist } from '../types'
 import { makeShow, seqIds } from './fixtures'
+import type { Setlist } from '../types'
 
 function sampleSetlist(): Setlist {
   return {

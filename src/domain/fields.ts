@@ -71,7 +71,9 @@ export function defaultFieldConfig(): ShowFieldSetting[] {
 export function normalizeFieldConfig(config: readonly ShowFieldSetting[]): ShowFieldSetting[] {
   const byKey = new Map<ShowFieldKey, ShowFieldSetting>()
   for (const item of config) {
-    if (!isKnownField(item.key) || byKey.has(item.key)) continue
+    if (!isKnownField(item.key) || byKey.has(item.key)) {
+      continue
+    }
     byKey.set(item.key, item)
   }
 
@@ -110,7 +112,9 @@ function isKnownField(key: string): key is ShowFieldKey {
 }
 
 export function isFieldVisible(config: readonly ShowFieldSetting[], key: ShowFieldKey): boolean {
-  if (isRequiredField(key)) return true
+  if (isRequiredField(key)) {
+    return true
+  }
   const found = config.find((item) => item.key === key)
   return found ? found.visible : true
 }
@@ -128,7 +132,9 @@ export function toggleField(
   key: ShowFieldKey,
   visible: boolean,
 ): ShowFieldSetting[] {
-  if (isRequiredField(key)) return normalizeFieldConfig(config)
+  if (isRequiredField(key)) {
+    return normalizeFieldConfig(config)
+  }
   return normalizeFieldConfig(
     config.map((item) => (item.key === key ? { ...item, visible } : item)),
   )
@@ -142,13 +148,19 @@ export function moveField(
 ): ShowFieldSetting[] {
   const list = normalizeFieldConfig(config)
   const index = list.findIndex((item) => item.key === key)
-  if (index < 0) return list
+  if (index < 0) {
+    return list
+  }
   const target = direction === 'up' ? index - 1 : index + 1
-  if (target < 0 || target >= list.length) return list
+  if (target < 0 || target >= list.length) {
+    return list
+  }
   const next = list.slice()
   const a = next[index]
   const b = next[target]
-  if (!a || !b) return list
+  if (!a || !b) {
+    return list
+  }
   next[index] = b
   next[target] = a
   return next.map((item, order) => ({ ...item, order }))

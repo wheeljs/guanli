@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import {
   CURRENCIES,
@@ -29,8 +30,12 @@ const sheetOpen = ref(false)
 
 /** 当前输入文本与外部金额语义一致时无需覆盖文本（避免输入 “2” 被立刻改写成 “2.00”） */
 function textMatchesMoney(money: Money | null): boolean {
-  if (!money) return text.value.trim() === ''
-  if (money.currency !== currency.value) return false
+  if (!money) {
+    return text.value.trim() === ''
+  }
+  if (money.currency !== currency.value) {
+    return false
+  }
   return parseAmountToMinor(text.value, currency.value) === money.amountMinor
 }
 
@@ -38,11 +43,15 @@ watch(
   () => props.modelValue,
   (money) => {
     if (textMatchesMoney(money)) {
-      if (money) currency.value = money.currency
+      if (money) {
+        currency.value = money.currency
+      }
       return
     }
     text.value = minorToInputString(money)
-    if (money) currency.value = money.currency
+    if (money) {
+      currency.value = money.currency
+    }
   },
   { deep: true },
 )
@@ -50,7 +59,9 @@ watch(
 watch(
   () => props.defaultCurrency,
   (code) => {
-    if (!props.modelValue) currency.value = code
+    if (!props.modelValue) {
+      currency.value = code
+    }
   },
 )
 
@@ -79,12 +90,16 @@ function applyText(value: string): void {
 
 function onInput(event: Event): void {
   const target = event.target
-  if (target instanceof HTMLInputElement) applyText(target.value)
+  if (target instanceof HTMLInputElement) {
+    applyText(target.value)
+  }
 }
 
 function chooseCurrency(code: CurrencyCode): void {
   sheetOpen.value = false
-  if (code === currency.value) return
+  if (code === currency.value) {
+    return
+  }
   currency.value = code
   error.value = null
   if (props.modelValue) {
@@ -93,7 +108,9 @@ function chooseCurrency(code: CurrencyCode): void {
     emit('update:modelValue', changed)
     return
   }
-  if (parseAmountToMinor(text.value, code) !== null) applyText(text.value)
+  if (parseAmountToMinor(text.value, code) !== null) {
+    applyText(text.value)
+  }
 }
 
 function decimalsHint(): string {

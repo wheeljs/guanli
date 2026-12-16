@@ -1,5 +1,10 @@
 import type { App } from 'vue'
+
 import { installServices, type AppServices } from '@/app/providers'
+import { defaultChipBar } from '@/domain/chips'
+import { defaultFilterCriteria, type Facets } from '@/domain/filter'
+import { defaultFieldConfig } from '@/domain/fields'
+import { AppError } from '@/data/ports/errors'
 import type { DictItem, DictListOptions, DictService, DictUpdatePatch } from '@/data/ports/dict'
 import type { DataEvents } from '@/data/ports/events'
 import type { DictName } from '@/domain/types'
@@ -10,10 +15,6 @@ import type { MediaRepository } from '@/data/ports/media'
 import type { CatalogExporter } from '@/data/ports/export'
 import type { SyncOutcome, SyncService, SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import type { Settings, Show } from '@/domain/types'
-import { defaultChipBar } from '@/domain/chips'
-import { defaultFilterCriteria, type Facets } from '@/domain/filter'
-import { defaultFieldConfig } from '@/domain/fields'
-import { AppError } from '@/data/ports/errors'
 
 export function createDefaultSettings(overrides: Partial<Omit<Settings, 'key'>> = {}): Settings {
   return {
@@ -69,7 +70,9 @@ export class FakeDictService implements DictService {
 
   private bump(name: DictName): void {
     this.versions.set(name, (this.versions.get(name) ?? 0) + 1)
-    for (const listener of this.listeners) listener([name])
+    for (const listener of this.listeners) {
+      listener([name])
+    }
   }
 
   preload(): Promise<void> {
@@ -83,7 +86,9 @@ export class FakeDictService implements DictService {
   resolveMany(name: DictName, ids: readonly string[]): Promise<Record<string, DictItem>> {
     const result: Record<string, DictItem> = {}
     for (const item of this.items(name)) {
-      if (ids.includes(item.id)) result[item.id] = item
+      if (ids.includes(item.id)) {
+        result[item.id] = item
+      }
     }
     return Promise.resolve(result)
   }
@@ -91,7 +96,9 @@ export class FakeDictService implements DictService {
   list(name: DictName, options: DictListOptions = {}): Promise<DictItem[]> {
     const keyword = options.keyword?.trim().toLowerCase() ?? ''
     let result = this.items(name).filter((item) => options.includeHidden || !item.hidden)
-    if (keyword) result = result.filter((item) => item.label.toLowerCase().includes(keyword))
+    if (keyword) {
+      result = result.filter((item) => item.label.toLowerCase().includes(keyword))
+    }
     return Promise.resolve(result)
   }
 
@@ -101,7 +108,9 @@ export class FakeDictService implements DictService {
     const result: DictItem[] = []
     for (const raw of labels) {
       const label = raw.trim()
-      if (!label) continue
+      if (!label) {
+        continue
+      }
       let item = current.find((entry) => entry.label === label)
       if (!item) {
         item = {
@@ -125,9 +134,13 @@ export class FakeDictService implements DictService {
   update(name: DictName, id: string, patch: DictUpdatePatch): Promise<void> {
     const current = this.items(name).slice()
     const index = current.findIndex((item) => item.id === id)
-    if (index < 0) return Promise.reject(new AppError('notFound', '该选项不存在或已被删除'))
+    if (index < 0) {
+      return Promise.reject(new AppError('notFound', '该选项不存在或已被删除'))
+    }
     const existing = current[index]
-    if (!existing) return Promise.reject(new AppError('notFound', '该选项不存在或已被删除'))
+    if (!existing) {
+      return Promise.reject(new AppError('notFound', '该选项不存在或已被删除'))
+    }
     current[index] = {
       ...existing,
       label: patch.label ?? existing.label,
@@ -248,7 +261,9 @@ export class FakeSyncService implements SyncService {
 
   testConnection(config?: WebDavConfig): Promise<void> {
     this.testCalls.push(config)
-    if (this.testError) return Promise.reject(this.testError)
+    if (this.testError) {
+      return Promise.reject(this.testError)
+    }
     return Promise.resolve()
   }
 
@@ -281,7 +296,9 @@ export class FakeDataEvents implements DataEvents {
   }
 
   emit(): void {
-    for (const listener of [...this.listeners]) listener()
+    for (const listener of [...this.listeners]) {
+      listener()
+    }
   }
 }
 
@@ -322,16 +339,21 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
       const chip = query.chip
       let result = cards.slice()
       if (chip) {
-        if (chip.kind === 'stage') result = result.filter((card) => card.stage === chip.key)
-        else if (chip.kind === 'favorites') result = result.filter((card) => card.favorited)
-        else if (chip.kind === 'status') {
+        if (chip.kind === 'stage') {
+          result = result.filter((card) => card.stage === chip.key)
+        } else if (chip.kind === 'favorites') {
+          result = result.filter((card) => card.favorited)
+        } else if (chip.kind === 'status') {
           result = result.filter((card) => card.statusId === chip.statusEnumId)
         }
       }
       const criteria = query.criteria ?? defaultFilterCriteria()
-      if (criteria.stage !== 'all') result = result.filter((card) => card.stage === criteria.stage)
-      if (criteria.cityId !== 'all')
+      if (criteria.stage !== 'all') {
+        result = result.filter((card) => card.stage === criteria.stage)
+      }
+      if (criteria.cityId !== 'all') {
         result = result.filter((card) => card.cityLabel === criteria.cityId)
+      }
       return Promise.resolve(result)
     },
     listTrashCards() {

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
 import ChipGroup from '@/ui/components/ChipGroup.vue'
-import type { ChipOption } from '@/ui/components/chip-option'
 import { listChapters, reusableSetlistSources } from '@/domain/setlist'
-import type { Show } from '@/domain/types'
 import { formatWallLabel } from '@/ui/lib/format'
+import type { ChipOption } from '@/ui/components/chip-option'
+import type { Show } from '@/domain/types'
 
 const props = defineProps<{
   open: boolean
@@ -39,7 +40,9 @@ const selectedSource = computed(
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     selectedSourceId.value = null
     mode.value = 'append'
     error.value = null

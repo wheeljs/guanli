@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+
 import IconButton from '@/ui/components/IconButton.vue'
 
 const props = defineProps<{
@@ -28,21 +29,27 @@ const FOCUSABLE_SELECTOR = [
 ].join(',')
 
 function focusableElements(): HTMLElement[] {
-  if (!panel.value) return []
+  if (!panel.value) {
+    return []
+  }
   return Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     (el) => el.getAttribute('aria-hidden') !== 'true' && el.tabIndex !== -1,
   )
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) return
+  if (!props.open) {
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
     close()
     return
   }
-  if (event.key !== 'Tab' || !panel.value) return
+  if (event.key !== 'Tab' || !panel.value) {
+    return
+  }
   const focusables = focusableElements()
   if (focusables.length === 0) {
     event.preventDefault()
@@ -51,7 +58,9 @@ function onKeydown(event: KeyboardEvent): void {
   }
   const first = focusables[0]
   const last = focusables[focusables.length - 1]
-  if (!first || !last) return
+  if (!first || !last) {
+    return
+  }
   const active = document.activeElement
   const insidePanel = active instanceof Node && panel.value.contains(active)
   if (event.shiftKey) {
@@ -66,7 +75,9 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function detach(): void {
-  if (!keydownAttached) return
+  if (!keydownAttached) {
+    return
+  }
   document.removeEventListener('keydown', onKeydown, true)
   keydownAttached = false
 }
@@ -89,14 +100,18 @@ watch(
       document.body.style.overflow = ''
       const target = previousFocus
       previousFocus = null
-      if (target && document.contains(target)) target.focus()
+      if (target && document.contains(target)) {
+        target.focus()
+      }
     }
   },
 )
 
 onBeforeUnmount(() => {
   detach()
-  if (props.open) document.body.style.overflow = ''
+  if (props.open) {
+    document.body.style.overflow = ''
+  }
 })
 </script>
 

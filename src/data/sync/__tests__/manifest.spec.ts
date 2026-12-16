@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { AppError } from '@/data/ports/errors'
 import {
   SCHEMA_VERSION,

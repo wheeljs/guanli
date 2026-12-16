@@ -3,17 +3,25 @@ import type { CardBg } from '@/domain/types'
 
 /** 墙上时间展示：'YYYY-MM-DD HH:mm' 或 'YYYY-MM-DD'；空值返回占位文案 */
 export function formatWallLabel(value: string | null | undefined, empty = '时间待定'): string {
-  if (!value) return empty
+  if (!value) {
+    return empty
+  }
   const { date, time } = splitWallDateTime(value)
-  if (!date) return value
+  if (!date) {
+    return value
+  }
   return time ? `${date} ${time}` : date
 }
 
 /** ISO 时间戳（createdAt / deletedAt 等）→ 本地 'YYYY-MM-DD HH:mm' */
 export function formatIsoDateTime(iso: string | null | undefined, empty = '—'): string {
-  if (!iso) return empty
+  if (!iso) {
+    return empty
+  }
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return empty
+  if (Number.isNaN(date.getTime())) {
+    return empty
+  }
   const pad = (n: number) => (n < 10 ? `0${n}` : String(n))
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

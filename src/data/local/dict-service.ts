@@ -1,7 +1,7 @@
-import type { DictItem, DictListOptions, DictService, DictUpdatePatch } from '@/data/ports/dict'
 import { AppError } from '@/data/ports/errors'
 import { ENUM_LABEL_MAX_LENGTH } from '@/domain/constants'
 import { isValidLabelLength, normalizeLabel } from '@/domain/labels'
+import type { DictItem, DictListOptions, DictService, DictUpdatePatch } from '@/data/ports/dict'
 import type { Artist, ArtistMember, DictName, EnumField, EnumItem, Show } from '@/domain/types'
 import type { AppDatabase } from './db'
 
@@ -22,11 +22,17 @@ function isEnumField(name: DictName): name is EnumField {
 }
 
 function compareDictItems(a: DictItem, b: DictItem): number {
-  if (a.builtin !== b.builtin) return a.builtin ? -1 : 1
-  if (a.usageCount !== b.usageCount) return b.usageCount - a.usageCount
+  if (a.builtin !== b.builtin) {
+    return a.builtin ? -1 : 1
+  }
+  if (a.usageCount !== b.usageCount) {
+    return b.usageCount - a.usageCount
+  }
   const aLast = a.lastUsedAt ?? ''
   const bLast = b.lastUsedAt ?? ''
-  if (aLast !== bLast) return bLast.localeCompare(aLast)
+  if (aLast !== bLast) {
+    return bLast.localeCompare(aLast)
+  }
   return a.label.localeCompare(b.label, 'zh-Hans-CN')
 }
 
@@ -114,7 +120,9 @@ export class LocalDictService implements DictService {
     const result: Record<string, DictItem> = {}
     for (const id of uniqueValues(ids)) {
       const item = cache.get(id)
-      if (item) result[id] = item
+      if (item) {
+        result[id] = item
+      }
     }
     return result
   }
@@ -122,7 +130,9 @@ export class LocalDictService implements DictService {
   async list(name: DictName, options: DictListOptions = {}): Promise<DictItem[]> {
     await this.tryEnsureLoaded(name)
     let items = Array.from(this.cacheOf(name).items.values())
-    if (!options.includeHidden) items = items.filter((item) => !item.hidden)
+    if (!options.includeHidden) {
+      items = items.filter((item) => !item.hidden)
+    }
     const keyword = options.keyword ? normalizeLabel(options.keyword).toLowerCase() : ''
     if (keyword) {
       items = items.filter((item) => item.label.toLowerCase().includes(keyword))
@@ -151,7 +161,9 @@ export class LocalDictService implements DictService {
     let created = false
 
     for (const label of normalized) {
-      if (!label) continue
+      if (!label) {
+        continue
+      }
       let item = this.findByLabel(cache.items, label)
       if (!item) {
         if (isEnumField(name)) {
@@ -198,13 +210,17 @@ export class LocalDictService implements DictService {
     await this.ensureLoaded(name)
     const cache = this.cacheOf(name)
     const cached = cache.items.get(id)
-    if (!cached) throw new AppError('notFound', '该选项不存在或已被删除')
+    if (!cached) {
+      throw new AppError('notFound', '该选项不存在或已被删除')
+    }
     const now = new Date().toISOString()
 
     let nextLabel: string | undefined
     if (patch.label !== undefined) {
       const normalized = normalizeLabel(patch.label)
-      if (!normalized) throw new AppError('validation', '名称不能为空')
+      if (!normalized) {
+        throw new AppError('validation', '名称不能为空')
+      }
       if (!isValidLabelLength(normalized)) {
         throw new AppError('validation', `名称不能超过 ${ENUM_LABEL_MAX_LENGTH} 个字符`)
       }
@@ -217,7 +233,9 @@ export class LocalDictService implements DictService {
 
     if (isEnumField(name)) {
       const row = await this.db.enums.get(id)
-      if (!row) throw new AppError('notFound', '该选项不存在或已被删除')
+      if (!row) {
+        throw new AppError('notFound', '该选项不存在或已被删除')
+      }
       let changed = false
       if (nextLabel !== undefined && row.label !== nextLabel) {
         row.label = nextLabel
@@ -227,7 +245,9 @@ export class LocalDictService implements DictService {
         row.hidden = Boolean(patch.hidden)
         changed = true
       }
-      if (!changed) return
+      if (!changed) {
+        return
+      }
       row.updatedAt = now
       await this.db.enums.put(row)
       const nextItem = enumRecordToItem(row)
@@ -238,7 +258,9 @@ export class LocalDictService implements DictService {
     }
 
     const row = await this.db.artists.get(id)
-    if (!row) throw new AppError('notFound', '该艺人不存在或已被删除')
+    if (!row) {
+      throw new AppError('notFound', '该艺人不存在或已被删除')
+    }
     let changed = false
     if (nextLabel !== undefined && row.name !== nextLabel) {
       row.name = nextLabel
@@ -253,14 +275,18 @@ export class LocalDictService implements DictService {
         const members: ArtistMember[] = []
         for (const member of patch.profile.members) {
           const memberName = normalizeLabel(member.name)
-          if (!memberName) continue
+          if (!memberName) {
+            continue
+          }
           members.push({ id: member.id || crypto.randomUUID(), name: memberName })
         }
         row.members = members
         changed = true
       }
     }
-    if (!changed) return
+    if (!changed) {
+      return
+    }
     row.updatedAt = now
     await this.db.artists.put(row)
     const previousUsage = cached.usageCount
@@ -278,12 +304,16 @@ export class LocalDictService implements DictService {
     await this.ensureLoaded(name)
     const cache = this.cacheOf(name)
     const cached = cache.items.get(id)
-    if (!cached) throw new AppError('notFound', '该选项不存在或已被删除')
+    if (!cached) {
+      throw new AppError('notFound', '该选项不存在或已被删除')
+    }
     const now = new Date().toISOString()
     let affectedShows: number
 
     if (isEnumField(name)) {
-      if (cached.builtin) throw new AppError('precondition', '内置选项不可删除，可将其隐藏')
+      if (cached.builtin) {
+        throw new AppError('precondition', '内置选项不可删除，可将其隐藏')
+      }
       const field = name
       affectedShows = await this.db.transaction('rw', this.db.enums, this.db.shows, async () => {
         await this.db.enums.delete(id)
@@ -291,7 +321,9 @@ export class LocalDictService implements DictService {
         let affected = 0
         for (const show of shows) {
           const cleared = clearShowEnumReference(show, field, id)
-          if (!cleared) continue
+          if (!cleared) {
+            continue
+          }
           cleared.updatedAt = now
           await this.db.shows.put(cleared)
           affected += 1
@@ -306,7 +338,9 @@ export class LocalDictService implements DictService {
         for (const show of shows) {
           const hasArtist = show.artistIds.includes(id)
           const hasGuest = show.guestIds.includes(id)
-          if (!hasArtist && !hasGuest) continue
+          if (!hasArtist && !hasGuest) {
+            continue
+          }
           const next: Show = {
             ...show,
             artistIds: hasArtist ? show.artistIds.filter((x) => x !== id) : show.artistIds,
@@ -355,14 +389,18 @@ export class LocalDictService implements DictService {
   }
 
   private async ensureLoaded(name: DictName): Promise<void> {
-    if (this.cacheOf(name).loaded) return
+    if (this.cacheOf(name).loaded) {
+      return
+    }
     await this.loadAndCache(name)
   }
 
   /** 从数据源加载并替换缓存（single-flight）；成功后递增版本号通知订阅者 */
   private loadAndCache(name: DictName): Promise<void> {
     const pending = this.inflight.get(name)
-    if (pending) return pending
+    if (pending) {
+      return pending
+    }
     const task = (async () => {
       const items = await this.loadFromDb(name)
       const cache = this.cacheOf(name)
@@ -380,7 +418,9 @@ export class LocalDictService implements DictService {
     const map = new Map<string, DictItem>()
     if (isEnumField(name)) {
       const rows = await this.db.enums.where('field').equals(name).toArray()
-      for (const row of rows) map.set(row.id, enumRecordToItem(row))
+      for (const row of rows) {
+        map.set(row.id, enumRecordToItem(row))
+      }
       return map
     }
     const [artists, shows] = await Promise.all([this.db.artists.toArray(), this.db.shows.toArray()])
@@ -398,7 +438,9 @@ export class LocalDictService implements DictService {
 
   private findByLabel(items: Map<string, DictItem>, normalizedLabel: string): DictItem | undefined {
     for (const item of items.values()) {
-      if (normalizeLabel(item.label) === normalizedLabel) return item
+      if (normalizeLabel(item.label) === normalizedLabel) {
+        return item
+      }
     }
     return undefined
   }
@@ -455,7 +497,9 @@ function clearShowEnumReference(show: Show, field: EnumField, id: string): Show 
     case 'theme':
       return show.themeId === id ? { ...show, themeId: null } : null
     case 'tag': {
-      if (!show.tagIds.includes(id)) return null
+      if (!show.tagIds.includes(id)) {
+        return null
+      }
       return { ...show, tagIds: show.tagIds.filter((x) => x !== id) }
     }
   }

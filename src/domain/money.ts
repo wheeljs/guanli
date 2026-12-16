@@ -46,12 +46,16 @@ function groupThousands(intPart: string): string {
 
 /** 最小单位整数 → 可编辑的金额字符串（不带符号、不带千分位） */
 export function minorToInputString(money: Money | null | undefined): string {
-  if (!money) return ''
+  if (!money) {
+    return ''
+  }
   const exponent = currencyExponent(money.currency)
   const negative = money.amountMinor < 0
   const abs = Math.abs(Math.trunc(money.amountMinor))
   const sign = negative ? '-' : ''
-  if (exponent === 0) return `${sign}${abs}`
+  if (exponent === 0) {
+    return `${sign}${abs}`
+  }
   const factor = 10 ** exponent
   const intPart = Math.floor(abs / factor)
   const fracPart = String(abs % factor).padStart(exponent, '0')
@@ -65,16 +69,24 @@ export function minorToInputString(money: Money | null | undefined): string {
  */
 export function parseAmountToMinor(input: string, currency: CurrencyCode): number | null {
   const text = input.trim().replace(/,/g, '')
-  if (!text) return null
-  if (!/^\d+(?:\.\d+)?$/.test(text)) return null
+  if (!text) {
+    return null
+  }
+  if (!/^\d+(?:\.\d+)?$/.test(text)) {
+    return null
+  }
   const exponent = currencyExponent(currency)
   const [intPartRaw, fracPartRaw = ''] = text.split('.')
-  if (fracPartRaw.length > exponent) return null
+  if (fracPartRaw.length > exponent) {
+    return null
+  }
   const intPart = intPartRaw ?? '0'
   const fracPart = fracPartRaw.padEnd(exponent, '0')
   const digits = exponent === 0 ? intPart : `${intPart}${fracPart}`
   const value = Number(digits)
-  if (!Number.isSafeInteger(value)) return null
+  if (!Number.isSafeInteger(value)) {
+    return null
+  }
   return value
 }
 
@@ -90,9 +102,13 @@ export function formatMoney(
   money: Money | null | undefined,
   options: FormatMoneyOptions = {},
 ): string {
-  if (!money) return ''
+  if (!money) {
+    return ''
+  }
   const info = CURRENCY_MAP[money.currency]
-  if (!info) return ''
+  if (!info) {
+    return ''
+  }
   const exponent = info.exponent
   const negative = money.amountMinor < 0
   const abs = Math.abs(Math.trunc(money.amountMinor))
@@ -119,10 +135,14 @@ export function formatMoney(
  * 目标币种指数更小时四舍五入到整数（如 JPY 12.5 → 13）。
  */
 export function changeCurrency(money: Money, currency: CurrencyCode): Money {
-  if (money.currency === currency) return { ...money }
+  if (money.currency === currency) {
+    return { ...money }
+  }
   const fromExp = currencyExponent(money.currency)
   const toExp = currencyExponent(currency)
-  if (fromExp === toExp) return { amountMinor: money.amountMinor, currency }
+  if (fromExp === toExp) {
+    return { amountMinor: money.amountMinor, currency }
+  }
   if (toExp > fromExp) {
     return {
       amountMinor: money.amountMinor * 10 ** (toExp - fromExp),

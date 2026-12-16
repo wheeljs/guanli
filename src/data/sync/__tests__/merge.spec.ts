@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { mergeCollection, mergeSnapshots, type MergeSide } from '@/data/sync/merge'
 import { makeShow } from '@/domain/__tests__/fixtures'
 import type { Show } from '@/domain/types'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+
 import AppIcon from '@/ui/components/AppIcon.vue'
 import ArtistPicker from '@/ui/components/ArtistPicker.vue'
 import BottomSheet from '@/ui/components/BottomSheet.vue'
@@ -40,7 +41,9 @@ const scopeOptions = computed<{ value: 'unassigned' | 'all'; label: string; coun
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     scope.value = 'all'
     selectedArtistIds.value = []
     error.value = null
