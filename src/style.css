@@ -72,7 +72,7 @@
  * 设计 token（采样自设计稿截图）。对比度记录（WCAG AA）：
  * - 正文 #1a1a1e / 背景 #f2f2f6 = 15.5
  * - 次要文字 #6b6b73 / 背景 #f2f2f6 = 4.7
- * - 白字 / 主色 #357f74 = 4.7
+ * - 主题主色采用 Ant Design 品牌蓝 #1677ff（hover #4096ff、active #0958d9、浅底 #e6f4ff）
  * - 深色卡片 #14110e：正文 #f5f3f0 = 17.0，次要 #c9c4bd = 10.9
  * - FAB：图标 #2b1a0c / #e8a56c = 6.5
  * 一期只有浅色主题（.dark 变量仅保留给 shadcn 组件结构，不启用）。
@@ -90,7 +90,7 @@
   --popover: #ffffff;
   --popover-foreground: #1a1a1e;
 
-  --primary: #357f74;
+  --primary: #1677ff;
   --primary-foreground: #ffffff;
   --secondary: #e8e8ee;
   --secondary-foreground: #1a1a1e;
@@ -103,11 +103,11 @@
 
   --border: #e0dfe6;
   --input: #d5d4dc;
-  --ring: #2f7469;
+  --ring: #1677ff;
 
-  --brand: #4f9a8f;
-  --brand-strong: #2f7469;
-  --brand-soft: #e2efec;
+  --brand: #4096ff;
+  --brand-strong: #0958d9;
+  --brand-soft: #e6f4ff;
 
   --ink: #14110e;
   --ink-foreground: #f5f3f0;
@@ -117,19 +117,19 @@
   --fab: #e8a56c;
   --fab-foreground: #2b1a0c;
 
-  --chart-1: #357f74;
-  --chart-2: #e8a56c;
-  --chart-3: #2f7469;
-  --chart-4: #7a6a5a;
-  --chart-5: #a8a2b8;
+  --chart-1: #1677ff;
+  --chart-2: #faad14;
+  --chart-3: #0958d9;
+  --chart-4: #69b1ff;
+  --chart-5: #91caff;
   --sidebar: #f9f9fb;
   --sidebar-foreground: #1a1a1e;
-  --sidebar-primary: #357f74;
+  --sidebar-primary: #1677ff;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e8e8ee;
   --sidebar-accent-foreground: #1a1a1e;
   --sidebar-border: #e0dfe6;
-  --sidebar-ring: #2f7469;
+  --sidebar-ring: #0958d9;
 }
 
 .dark {
@@ -139,8 +139,8 @@
   --card-foreground: #f5f3f0;
   --popover: #1f1b17;
   --popover-foreground: #f5f3f0;
-  --primary: #6fb3a8;
-  --primary-foreground: #10201d;
+  --primary: #4096ff;
+  --primary-foreground: #ffffff;
   --secondary: #2c261f;
   --secondary-foreground: #f5f3f0;
   --muted: #2c261f;
@@ -151,7 +151,7 @@
   --destructive-foreground: #1a0b0a;
   --border: rgb(255 255 255 / 12%);
   --input: rgb(255 255 255 / 18%);
-  --ring: #6fb3a8;
+  --ring: #4096ff;
 }
 
 @layer base {
