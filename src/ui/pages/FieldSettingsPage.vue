@@ -22,6 +22,7 @@ import type { ShowFieldSetting, Settings } from '@/domain/types'
 
 const services = useServices()
 
+// 字段配置加载
 const settings = ref<Settings | null>(null)
 const config = ref<ShowFieldSetting[]>(defaultFieldConfig())
 const loading = ref(true)
@@ -59,6 +60,7 @@ onMounted(async () => {
 
 useDataChanged(() => refresh())
 
+// 开关、排序与重置保存
 async function persist(next: ShowFieldSetting[]): Promise<void> {
   config.value = next
   try {

@@ -51,6 +51,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: Setlist] }>()
 
 const services = useServices()
 
+// 歌单派生视图
 const chapters = computed(() => listChapters(props.modelValue))
 const unassigned = computed(() => listUnassignedSongs(props.modelValue))
 const totalSongs = computed(() => props.modelValue.songs.length)
@@ -63,25 +64,43 @@ const songsByChapter = computed(() => {
   return map
 })
 
+function songsInChapter(chapterId: string): Song[] {
+  return songsByChapter.value.get(chapterId) ?? []
+}
+
+function update(next: Setlist): void {
+  emit('update:modelValue', next)
+}
+
+// 章节折叠
 const collapsed = ref<Record<string, boolean>>({})
 
+function isCollapsed(chapterId: string): boolean {
+  return collapsed.value[chapterId] === true
+}
+
+function toggleChapter(chapterId: string): void {
+  collapsed.value = { ...collapsed.value, [chapterId]: !isCollapsed(chapterId) }
+}
+
+// 添加歌曲
 const addSongsOpen = ref(false)
+
+function onAddSongs(text: string): void {
+  const result = addSongsFromText(props.modelValue, text)
+  if (result.added.length === 0) {
+    return
+  }
+  update(result.setlist)
+  showToast(`已添加 ${result.added.length} 首歌曲`)
+}
+
+// 章节增删改与排序
 const chapterOpen = ref(false)
 const chapterMode = ref<'add' | 'rename'>('add')
 const chapterTarget = ref<Chapter | null>(null)
 const chapterInitialTitle = ref('')
-const assignOpen = ref(false)
-const assignChapterId = ref<string | null>(null)
-const assignSelectedIds = ref<string[]>([])
-const songEditOpen = ref(false)
-const editingSong = ref<Song | null>(null)
-const applySingersOpen = ref(false)
-const reuseSetlistOpen = ref(false)
-const reuseSongsOpen = ref(false)
-const candidateShows = ref<Show[]>([])
-const candidateShowsLoading = ref(false)
 const pendingChapterDelete = ref<Chapter | null>(null)
-const clearConfirmOpen = ref(false)
 
 const chapterDeleteMessage = computed(() => {
   const chapter = pendingChapterDelete.value
@@ -94,31 +113,6 @@ const chapterDeleteMessage = computed(() => {
   }
   return `确定删除章节「${chapter.title}」吗？`
 })
-
-function songsInChapter(chapterId: string): Song[] {
-  return songsByChapter.value.get(chapterId) ?? []
-}
-
-function update(next: Setlist): void {
-  emit('update:modelValue', next)
-}
-
-function isCollapsed(chapterId: string): boolean {
-  return collapsed.value[chapterId] === true
-}
-
-function toggleChapter(chapterId: string): void {
-  collapsed.value = { ...collapsed.value, [chapterId]: !isCollapsed(chapterId) }
-}
-
-function onAddSongs(text: string): void {
-  const result = addSongsFromText(props.modelValue, text)
-  if (result.added.length === 0) {
-    return
-  }
-  update(result.setlist)
-  showToast(`已添加 ${result.added.length} 首歌曲`)
-}
 
 function openAddChapter(): void {
   chapterMode.value = 'add'
@@ -145,6 +139,25 @@ function onChapterSubmit(title: string): void {
   showToast(`已添加章节「${result.chapter.title}」`)
 }
 
+function onMoveChapter(chapterId: string, direction: 'up' | 'down'): void {
+  update(moveChapter(props.modelValue, chapterId, direction))
+}
+
+function confirmChapterDelete(): void {
+  const chapter = pendingChapterDelete.value
+  if (!chapter) {
+    return
+  }
+  update(removeChapter(props.modelValue, chapter.id))
+  pendingChapterDelete.value = null
+  showToast(`已删除章节「${chapter.title}」`)
+}
+
+// 分配歌曲到章节
+const assignOpen = ref(false)
+const assignChapterId = ref<string | null>(null)
+const assignSelectedIds = ref<string[]>([])
+
 function openAssign(chapterId: string | null): void {
   assignChapterId.value = chapterId
   assignSelectedIds.value = unassigned.value.map((song) => song.id)
@@ -155,6 +168,10 @@ function onAssign(payload: { chapterId: string; songIds: string[] }): void {
   update(assignSongsToChapter(props.modelValue, payload.chapterId, payload.songIds))
   showToast(`已分配 ${payload.songIds.length} 首歌曲`)
 }
+
+// 编辑与删除歌曲
+const songEditOpen = ref(false)
+const editingSong = ref<Song | null>(null)
 
 function openEditSong(song: Song): void {
   editingSong.value = song
@@ -176,19 +193,9 @@ function onRemoveSong(song: Song): void {
   showToast(`已删除歌曲「${song.title}」`)
 }
 
-function onMoveChapter(chapterId: string, direction: 'up' | 'down'): void {
-  update(moveChapter(props.modelValue, chapterId, direction))
-}
-
-function confirmChapterDelete(): void {
-  const chapter = pendingChapterDelete.value
-  if (!chapter) {
-    return
-  }
-  update(removeChapter(props.modelValue, chapter.id))
-  pendingChapterDelete.value = null
-  showToast(`已删除章节「${chapter.title}」`)
-}
+// 清空未分配歌曲与批量填入歌手
+const applySingersOpen = ref(false)
+const clearConfirmOpen = ref(false)
 
 function confirmClearUnassigned(): void {
   const count = unassigned.value.length
@@ -204,6 +211,12 @@ function onApplySingers(payload: { scope: 'unassigned' | 'all'; singers: string[
     result.updatedCount > 0 ? `已为 ${result.updatedCount} 首歌曲填入歌手` : '没有需要更新的歌曲',
   )
 }
+
+// 复用已有演出的歌单或歌曲
+const reuseSetlistOpen = ref(false)
+const reuseSongsOpen = ref(false)
+const candidateShows = ref<Show[]>([])
+const candidateShowsLoading = ref(false)
 
 async function loadCandidateShows(): Promise<void> {
   if (candidateShowsLoading.value) {

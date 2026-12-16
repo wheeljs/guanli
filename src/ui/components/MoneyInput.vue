@@ -23,10 +23,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [value: Money | null] }>()
 
+// 输入文本与外部金额保持同步
 const currency = ref<CurrencyCode>(props.modelValue?.currency ?? props.defaultCurrency)
 const text = ref(minorToInputString(props.modelValue))
-const error = ref<string | null>(null)
-const sheetOpen = ref(false)
 
 /** 当前输入文本与外部金额语义一致时无需覆盖文本（避免输入 “2” 被立刻改写成 “2.00”） */
 function textMatchesMoney(money: Money | null): boolean {
@@ -65,6 +64,9 @@ watch(
   },
 )
 
+// 输入校验与写回
+const error = ref<string | null>(null)
+
 function formatError(code: CurrencyCode): string {
   const info = getCurrency(code)
   const decimals = info.exponent === 0 ? '无小数' : `最多 ${info.exponent} 位小数`
@@ -94,6 +96,9 @@ function onInput(event: Event): void {
     applyText(target.value)
   }
 }
+
+// 币种选择
+const sheetOpen = ref(false)
 
 function chooseCurrency(code: CurrencyCode): void {
   sheetOpen.value = false

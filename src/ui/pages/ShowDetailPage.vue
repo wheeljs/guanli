@@ -34,20 +34,49 @@ const router = useRouter()
 
 const showId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 
+// 详情加载
 const detail = ref<ShowDetailVM | null>(null)
 const settings = ref<Settings | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const activeTab = ref<'info' | 'setlist'>('info')
-const editingKey = ref<string | null>(null)
-const draft = ref('')
-const favoriteBusy = ref(false)
-const deleteOpen = ref(false)
-const deleting = ref(false)
 
+async function load(silent = false): Promise<void> {
+  if (!silent) {
+    loading.value = true
+  }
+  try {
+    const [loadedDetail, loadedSettings] = await Promise.all([
+      services.queries.getDetail(showId.value),
+      services.settings.get(),
+    ])
+    settings.value = loadedSettings
+    detail.value = loadedDetail ?? null
+    if (loadedDetail) {
+      loadError.value = null
+      document.title = `${loadedDetail.title} · 观历`
+    } else {
+      loadError.value = '演出不存在或已移入回收站'
+    }
+  } catch (err) {
+    if (!detail.value) {
+      loadError.value = errorMessage(err, '加载失败，请重试')
+    } else {
+      showToast(errorMessage(err, '刷新失败'), 'error')
+    }
+  } finally {
+    if (!silent) {
+      loading.value = false
+    }
+  }
+}
+
+onMounted(() => {
+  void load()
+})
+
+// 字段展示与歌单只读视图
 const EXCLUDED_DETAIL_FIELDS = new Set(['cover', 'title', 'calendarSync', 'cardStyle', 'bg'])
-const TEXT_KEYS = ['memorial', 'seat', 'weather', 'oneLiner', 'notes', 'feeling'] as const
-type TextKey = (typeof TEXT_KEYS)[number]
+const activeTab = ref<'info' | 'setlist'>('info')
 
 const orderedFields = computed(() =>
   visibleFields(
@@ -85,147 +114,6 @@ const hasSetlist = computed(
     (detail.value?.setlist.chapters.length ?? 0) > 0,
 )
 
-async function load(silent = false): Promise<void> {
-  if (!silent) {
-    loading.value = true
-  }
-  try {
-    const [loadedDetail, loadedSettings] = await Promise.all([
-      services.queries.getDetail(showId.value),
-      services.settings.get(),
-    ])
-    settings.value = loadedSettings
-    detail.value = loadedDetail ?? null
-    if (loadedDetail) {
-      loadError.value = null
-      document.title = `${loadedDetail.title} · 观历`
-    } else {
-      loadError.value = '演出不存在或已移入回收站'
-    }
-  } catch (err) {
-    if (!detail.value) {
-      loadError.value = errorMessage(err, '加载失败，请重试')
-    } else {
-      showToast(errorMessage(err, '刷新失败'), 'error')
-    }
-  } finally {
-    if (!silent) {
-      loading.value = false
-    }
-  }
-}
-
-onMounted(() => {
-  void load()
-})
-
-let pendingExternalRefresh = false
-
-function refreshFromExternalChange(): void {
-  if (!detail.value) {
-    void load()
-    return
-  }
-  // 正在就地编辑时先记下，结束编辑后再静默刷新，避免覆盖草稿
-  if (editingKey.value !== null || deleting.value) {
-    pendingExternalRefresh = true
-    return
-  }
-  void load(true)
-}
-
-useDataChanged(() => refreshFromExternalChange())
-
-watch(editingKey, (key) => {
-  if (key === null && pendingExternalRefresh) {
-    pendingExternalRefresh = false
-    void load(true)
-  }
-})
-
-function goBack(): void {
-  if (router.options.history.state.back) {
-    router.back()
-  } else {
-    void router.push('/')
-  }
-}
-
-function goEdit(): void {
-  if (showId.value) {
-    void router.push(`/shows/${showId.value}/edit`)
-  }
-}
-
-async function persist(patch: ShowPatch, successMessage?: string): Promise<boolean> {
-  const current = detail.value
-  if (!current) {
-    return false
-  }
-  try {
-    await services.shows.update(current.id, patch)
-    await load(true)
-    if (successMessage) {
-      showToast(successMessage)
-    }
-    return true
-  } catch (err) {
-    showToast(errorMessage(err, '保存失败'), 'error')
-    return false
-  }
-}
-
-async function toggleFavorite(): Promise<void> {
-  const current = detail.value
-  if (!current || favoriteBusy.value) {
-    return
-  }
-  favoriteBusy.value = true
-  try {
-    await services.shows.update(current.id, {
-      favoritedAt: current.favoritedAt ? null : new Date().toISOString(),
-    })
-    showToast(current.favoritedAt ? '已取消收藏' : '已收藏')
-    await load(true)
-  } catch (err) {
-    showToast(errorMessage(err, '操作失败'), 'error')
-  } finally {
-    favoriteBusy.value = false
-  }
-}
-
-async function duplicateShow(): Promise<void> {
-  const current = detail.value
-  if (!current) {
-    return
-  }
-  try {
-    const copied = await services.shows.copy(current.id)
-    showToast('已复制演出')
-    void router.push(`/shows/${copied.id}`)
-  } catch (err) {
-    showToast(errorMessage(err, '复制失败'), 'error')
-  }
-}
-
-async function confirmDelete(): Promise<void> {
-  const current = detail.value
-  if (!current || deleting.value) {
-    return
-  }
-  deleting.value = true
-  try {
-    await services.shows.softDelete(current.id)
-    deleteOpen.value = false
-    showToast('已移入回收站')
-    void router.replace('/')
-  } catch (err) {
-    showToast(errorMessage(err, '删除失败'), 'error')
-  } finally {
-    deleting.value = false
-  }
-}
-
 function joinRefs(refs: DictRefVM[]): string {
   if (refs.length === 0) {
     return '—'
@@ -255,6 +143,44 @@ function datePart(value: ISODate | null): string {
 function timePart(value: ISODate | null): string {
   return splitWallDateTime(value).time
 }
+
+function goBack(): void {
+  if (router.options.history.state.back) {
+    router.back()
+  } else {
+    void router.push('/')
+  }
+}
+
+function goEdit(): void {
+  if (showId.value) {
+    void router.push(`/shows/${showId.value}/edit`)
+  }
+}
+
+// 保存与就地编辑
+async function persist(patch: ShowPatch, successMessage?: string): Promise<boolean> {
+  const current = detail.value
+  if (!current) {
+    return false
+  }
+  try {
+    await services.shows.update(current.id, patch)
+    await load(true)
+    if (successMessage) {
+      showToast(successMessage)
+    }
+    return true
+  } catch (err) {
+    showToast(errorMessage(err, '保存失败'), 'error')
+    return false
+  }
+}
+
+const TEXT_KEYS = ['memorial', 'seat', 'weather', 'oneLiner', 'notes', 'feeling'] as const
+type TextKey = (typeof TEXT_KEYS)[number]
+const editingKey = ref<string | null>(null)
+const draft = ref('')
 
 function textDraft(current: ShowDetailVM, key: string): string {
   switch (key) {
@@ -357,6 +283,7 @@ async function toggleEdit(key: string): Promise<void> {
   draft.value = detail.value ? textDraft(detail.value, key) : ''
 }
 
+// 时间字段更新
 function onSaleDate(value: string): void {
   const current = detail.value
   if (!current) {
@@ -410,6 +337,88 @@ function onEndTime(value: string): void {
     : datePart(current.endAtResolution?.at ?? null)
   void persist({ endAt: joinWallDateTime(date, value) })
 }
+
+// 收藏、复制与删除
+const favoriteBusy = ref(false)
+
+async function toggleFavorite(): Promise<void> {
+  const current = detail.value
+  if (!current || favoriteBusy.value) {
+    return
+  }
+  favoriteBusy.value = true
+  try {
+    await services.shows.update(current.id, {
+      favoritedAt: current.favoritedAt ? null : new Date().toISOString(),
+    })
+    showToast(current.favoritedAt ? '已取消收藏' : '已收藏')
+    await load(true)
+  } catch (err) {
+    showToast(errorMessage(err, '操作失败'), 'error')
+  } finally {
+    favoriteBusy.value = false
+  }
+}
+
+async function duplicateShow(): Promise<void> {
+  const current = detail.value
+  if (!current) {
+    return
+  }
+  try {
+    const copied = await services.shows.copy(current.id)
+    showToast('已复制演出')
+    void router.push(`/shows/${copied.id}`)
+  } catch (err) {
+    showToast(errorMessage(err, '复制失败'), 'error')
+  }
+}
+
+const deleteOpen = ref(false)
+const deleting = ref(false)
+
+async function confirmDelete(): Promise<void> {
+  const current = detail.value
+  if (!current || deleting.value) {
+    return
+  }
+  deleting.value = true
+  try {
+    await services.shows.softDelete(current.id)
+    deleteOpen.value = false
+    showToast('已移入回收站')
+    void router.replace('/')
+  } catch (err) {
+    showToast(errorMessage(err, '删除失败'), 'error')
+  } finally {
+    deleting.value = false
+  }
+}
+
+// 其他标签页变更后刷新（就地编辑或删除进行中时延后）
+let pendingExternalRefresh = false
+
+function refreshFromExternalChange(): void {
+  if (!detail.value) {
+    void load()
+    return
+  }
+  // 正在就地编辑时先记下，结束编辑后再静默刷新，避免覆盖草稿
+  if (editingKey.value !== null || deleting.value) {
+    pendingExternalRefresh = true
+    return
+  }
+  void load(true)
+}
+
+useDataChanged(() => refreshFromExternalChange())
+
+watch(editingKey, (key) => {
+  if (key === null && pendingExternalRefresh) {
+    pendingExternalRefresh = false
+    void load(true)
+  }
+})
 </script>
 
 <template>

@@ -6,8 +6,6 @@ import BottomSheet from '@/ui/components/BottomSheet.vue'
 
 type PickerElement = HTMLElement & { color: string }
 
-const HEX_RE = /^#[0-9a-f]{6}$/
-
 const props = withDefaults(
   defineProps<{
     /** 小写 #rrggbb */
@@ -20,11 +18,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const open = ref(false)
-const draft = ref(props.modelValue)
-const hexInput = ref(props.modelValue)
-const pickerHost = ref<HTMLElement | null>(null)
-let picker: PickerElement | null = null
+// 颜色值归一化
+const HEX_RE = /^#[0-9a-f]{6}$/
 
 function normalizeHex(value: string): string | null {
   const normalized = value.trim().toLowerCase()
@@ -37,44 +32,12 @@ function normalizeHex(value: string): string | null {
   return null
 }
 
+// 弹层与草稿
+const open = ref(false)
+const draft = ref(props.modelValue)
+const hexInput = ref(props.modelValue)
 const current = computed(() => normalizeHex(props.modelValue) ?? '#000000')
 const hexError = computed(() => (normalizeHex(hexInput.value) ? '' : '请输入 #rrggbb 格式的颜色值'))
-
-function handlePickerChange(event: Event): void {
-  const detail = (event as CustomEvent<{ value?: string }>).detail
-  const hex = normalizeHex(detail?.value ?? '')
-  if (!hex) {
-    return
-  }
-  draft.value = hex
-  hexInput.value = hex
-}
-
-function mountPicker(): void {
-  const host = pickerHost.value
-  if (!host) {
-    return
-  }
-  if (!picker) {
-    const element = document.createElement('hex-color-picker') as PickerElement
-    element.setAttribute('color', draft.value)
-    element.style.width = '100%'
-    element.style.height = '14rem'
-    element.addEventListener('color-changed', handlePickerChange)
-    picker = element
-  }
-  if (!host.contains(picker)) {
-    host.appendChild(picker)
-  }
-  picker.color = draft.value
-}
-
-function openSheet(): void {
-  draft.value = current.value
-  hexInput.value = current.value
-  open.value = true
-  void nextTick(mountPicker)
-}
 
 watch(draft, (value) => {
   if (picker && picker.color !== value) {
@@ -113,6 +76,46 @@ function confirm(): void {
 
 function onSheetOpen(value: boolean): void {
   open.value = value
+}
+
+// 选择器实例挂载与清理
+const pickerHost = ref<HTMLElement | null>(null)
+let picker: PickerElement | null = null
+
+function handlePickerChange(event: Event): void {
+  const detail = (event as CustomEvent<{ value?: string }>).detail
+  const hex = normalizeHex(detail?.value ?? '')
+  if (!hex) {
+    return
+  }
+  draft.value = hex
+  hexInput.value = hex
+}
+
+function mountPicker(): void {
+  const host = pickerHost.value
+  if (!host) {
+    return
+  }
+  if (!picker) {
+    const element = document.createElement('hex-color-picker') as PickerElement
+    element.setAttribute('color', draft.value)
+    element.style.width = '100%'
+    element.style.height = '14rem'
+    element.addEventListener('color-changed', handlePickerChange)
+    picker = element
+  }
+  if (!host.contains(picker)) {
+    host.appendChild(picker)
+  }
+  picker.color = draft.value
+}
+
+function openSheet(): void {
+  draft.value = current.value
+  hexInput.value = current.value
+  open.value = true
+  void nextTick(mountPicker)
 }
 
 onBeforeUnmount(() => {

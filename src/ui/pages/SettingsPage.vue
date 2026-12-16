@@ -25,6 +25,7 @@ const APP_VERSION = '0.1.0'
 const services = useServices()
 const { canInstall, installed, install } = usePwaInstall()
 
+// 数据源配置加载
 const loading = ref(true)
 const baseUrl = ref('')
 const username = ref('')
@@ -32,22 +33,6 @@ const password = ref('')
 const basePath = ref(DEFAULT_BASE_PATH)
 const syncBlobs = ref(true)
 const status = ref<SyncStatus | null>(null)
-const saving = ref(false)
-const testing = ref(false)
-const syncing = ref(false)
-const exporting = ref(false)
-const importing = ref(false)
-
-const importInput = ref<HTMLInputElement | null>(null)
-const importSheetOpen = ref(false)
-const importMode = ref<ImportMode>('merge')
-const pendingImportFile = ref<File | null>(null)
-const replaceConfirmOpen = ref(false)
-
-const importModeOptions: ChipOption[] = [
-  { value: 'merge', label: '合并导入' },
-  { value: 'replace', label: '覆盖导入' },
-]
 
 function applyConfigToForm(config: WebDavConfig | null): void {
   baseUrl.value = config?.baseUrl ?? ''
@@ -100,6 +85,10 @@ onMounted(() => {
   void refresh({ showLoading: true })
 })
 
+// 连接测试与保存配置
+const saving = ref(false)
+const testing = ref(false)
+
 async function testConnection(): Promise<void> {
   if (testing.value) {
     return
@@ -139,6 +128,9 @@ async function saveConfig(): Promise<void> {
   }
 }
 
+// 立即同步
+const syncing = ref(false)
+
 async function syncNow(): Promise<void> {
   if (syncing.value) {
     return
@@ -159,6 +151,9 @@ async function syncNow(): Promise<void> {
     await refreshStatus()
   }
 }
+
+// ZIP 导出
+const exporting = ref(false)
 
 async function exportZip(): Promise<void> {
   if (exporting.value) {
@@ -183,6 +178,18 @@ async function exportZip(): Promise<void> {
     exporting.value = false
   }
 }
+
+// ZIP 导入
+const importInput = ref<HTMLInputElement | null>(null)
+const importSheetOpen = ref(false)
+const importMode = ref<ImportMode>('merge')
+const pendingImportFile = ref<File | null>(null)
+const replaceConfirmOpen = ref(false)
+const importing = ref(false)
+const importModeOptions: ChipOption[] = [
+  { value: 'merge', label: '合并导入' },
+  { value: 'replace', label: '覆盖导入' },
+]
 
 function chooseImportFile(): void {
   importInput.value?.click()
@@ -242,6 +249,7 @@ async function runImport(mode: ImportMode): Promise<void> {
   }
 }
 
+// 安装到桌面
 async function triggerInstall(): Promise<void> {
   const accepted = await install()
   if (accepted) {

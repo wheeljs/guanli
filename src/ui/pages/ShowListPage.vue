@@ -34,18 +34,9 @@ const FIXED_LABELS: Record<string, string> = {
   favorites: '收藏夹',
 }
 
+// 页面设置与快捷状态条
 const settings = ref<Settings | null>(null)
-const activeChipKey = ref('all')
-const criteria = ref<ShowFilterCriteria>(defaultFilterCriteria())
-const cards = ref<ShowCardVM[]>([])
-const loading = ref(true)
-const loadError = ref<string | null>(null)
-const filterOpen = ref(false)
 const chipBarOpen = ref(false)
-const menuCard = ref<ShowCardVM | null>(null)
-const deleteTarget = ref<ShowCardVM | null>(null)
-const deleting = ref(false)
-
 const { items: statusItems } = useDictList('showStatus', { includeHidden: true })
 const statusVersion = useDictVersion(['showStatus'])
 
@@ -63,6 +54,29 @@ const chips = computed(() =>
   })),
 )
 
+async function setShowMemorialBadge(value: boolean): Promise<void> {
+  if (!settings.value) {
+    return
+  }
+  const previous = settings.value
+  settings.value = { ...previous, showMemorialBadge: value }
+  try {
+    await services.settings.patch({ showMemorialBadge: value })
+  } catch (err) {
+    settings.value = previous
+    showToast(errorMessage(err, '保存失败'), 'error')
+  }
+}
+
+function onSettingsUpdated(next: Settings): void {
+  settings.value = next
+}
+
+// 快捷状态与筛选条件
+const activeChipKey = ref('all')
+const criteria = ref<ShowFilterCriteria>(defaultFilterCriteria())
+const filterOpen = ref(false)
+
 const activeChip = computed<ChipBarItem | null>(() => {
   const found = chips.value.find((chip) => chip.key === activeChipKey.value)
   return found ?? null
@@ -79,19 +93,31 @@ const hasActiveFilter = computed(
     activeCriteriaCount.value > 0 || (activeChip.value !== null && activeChip.value.kind !== 'all'),
 )
 
+watch(chips, (list) => {
+  if (!list.some((chip) => chip.key === activeChipKey.value)) {
+    activeChipKey.value = list[0]?.key ?? 'all'
+  }
+})
+
+function resetFilters(): void {
+  criteria.value = defaultFilterCriteria()
+  activeChipKey.value = 'all'
+}
+
+function setCriteria(next: ShowFilterCriteria): void {
+  criteria.value = next
+}
+
+// 演出列表加载与分组
 interface StageGroupView {
   stage: Stage
   label: string
   cards: ShowCardVM[]
 }
 
-const groups = computed<StageGroupView[]>(() =>
-  STAGE_GROUP_ORDER.map((stage) => ({
-    stage,
-    label: STAGE_LABELS[stage],
-    cards: cards.value.filter((card) => card.stage === stage),
-  })).filter((group) => group.cards.length > 0),
-)
+const cards = ref<ShowCardVM[]>([])
+const loading = ref(true)
+const loadError = ref<string | null>(null)
 
 let loadToken = 0
 async function reloadCards(): Promise<void> {
@@ -119,15 +145,16 @@ async function reloadCards(): Promise<void> {
   }
 }
 
+const groups = computed<StageGroupView[]>(() =>
+  STAGE_GROUP_ORDER.map((stage) => ({
+    stage,
+    label: STAGE_LABELS[stage],
+    cards: cards.value.filter((card) => card.stage === stage),
+  })).filter((group) => group.cards.length > 0),
+)
+
 watch([activeChipKey, criteria], () => void reloadCards(), { deep: true })
 watch(statusVersion, () => void reloadCards())
-
-watch(chips, (list) => {
-  if (!list.some((chip) => chip.key === activeChipKey.value)) {
-    activeChipKey.value = list[0]?.key ?? 'all'
-  }
-})
-
 useDataChanged(() => reloadCards())
 
 onMounted(async () => {
@@ -140,33 +167,7 @@ onMounted(async () => {
   await reloadCards()
 })
 
-function resetFilters(): void {
-  criteria.value = defaultFilterCriteria()
-  activeChipKey.value = 'all'
-}
-
-function setCriteria(next: ShowFilterCriteria): void {
-  criteria.value = next
-}
-
-async function setShowMemorialBadge(value: boolean): Promise<void> {
-  if (!settings.value) {
-    return
-  }
-  const previous = settings.value
-  settings.value = { ...previous, showMemorialBadge: value }
-  try {
-    await services.settings.patch({ showMemorialBadge: value })
-  } catch (err) {
-    settings.value = previous
-    showToast(errorMessage(err, '保存失败'), 'error')
-  }
-}
-
-function onSettingsUpdated(next: Settings): void {
-  settings.value = next
-}
-
+// 卡片展示样式
 function startDateLabel(card: ShowCardVM): string {
   return formatWallLabel(card.startAt, '时间待定')
 }
@@ -189,6 +190,11 @@ function cardContainerClass(card: ShowCardVM): string[] {
 function borderColor(bg: CardBg, style: ShowCardVM['cardStyle']): string {
   return style === 'emphasis' ? `${bg.textColor}66` : `${bg.textColor}1f`
 }
+
+// 卡片菜单操作
+const menuCard = ref<ShowCardVM | null>(null)
+const deleteTarget = ref<ShowCardVM | null>(null)
+const deleting = ref(false)
 
 async function toggleFavorite(card: ShowCardVM): Promise<void> {
   try {

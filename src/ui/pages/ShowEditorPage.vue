@@ -56,78 +56,14 @@ const showId = computed<string | null>(() => {
 })
 const isEdit = computed(() => showId.value !== null)
 
+// 表单加载
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const saving = ref(false)
 const settings = ref<Settings | null>(null)
 const original = ref<Show | null>(null)
 const errors = ref<ShowFormErrors>({})
 const activeTab = ref<'info' | 'setlist'>('info')
 const form = reactive<ShowFormState>(createEmptyShowForm({ normalStatusId: '', currency: 'CNY' }))
-
-const cardStyleOptions: ChipOption[] = [
-  { value: 'standard', label: '标准' },
-  { value: 'emphasis', label: '强化' },
-  { value: 'faded', label: '淡化' },
-]
-const bgModeOptions: ChipOption[] = [
-  { value: 'gradient', label: '渐变' },
-  { value: 'solid', label: '纯色' },
-]
-
-const fieldConfig = computed(() =>
-  normalizeFieldConfig(settings.value?.showFieldConfig ?? defaultFieldConfig()),
-)
-const orderedFields = computed(() => visibleFields(fieldConfig.value))
-const parsedDuration = computed(() => parseDurationText(form.durationText))
-const durationError = computed(() => parsedDuration.value.error)
-const derivedEnd = computed(() =>
-  resolveEndAt({
-    startAt: form.startAt,
-    endAt: form.endAt,
-    durationMin: parsedDuration.value.value,
-  }),
-)
-const endAtDisplay = computed<ISODate | null>(() => {
-  if (form.endAt) {
-    return form.endAt
-  }
-  const resolution = derivedEnd.value
-  return resolution?.derived ? resolution.at : null
-})
-const bgPreviewStyle = computed(() => cardSurfaceStyle(form.bg))
-
-function fieldId(key: string): string {
-  return `field-${key}`
-}
-
-function inputId(key: string): string {
-  return `input-${key}`
-}
-
-function datePart(value: ISODate | null): string {
-  return splitWallDateTime(value).date
-}
-
-function timePart(value: ISODate | null): string {
-  return splitWallDateTime(value).time
-}
-
-function onDatePart(field: 'saleStartAt' | 'startAt' | 'endAt', date: string): void {
-  if (field === 'endAt') {
-    form.endAt = joinWallDateTime(date, timePart(endAtDisplay.value))
-    return
-  }
-  form[field] = setDateTimePart(form[field], 'date', date)
-}
-
-function onTimePart(field: 'saleStartAt' | 'startAt' | 'endAt', time: string): void {
-  if (field === 'endAt') {
-    form.endAt = joinWallDateTime(datePart(endAtDisplay.value), time)
-    return
-  }
-  form[field] = setDateTimePart(form[field], 'time', time)
-}
 
 async function loadNormalStatusId(): Promise<string> {
   const items = await services.dict.list('showStatus', { includeHidden: true })
@@ -180,6 +116,74 @@ watch(showId, (next, previous) => {
   }
 })
 
+// 字段配置与输入定位
+const fieldConfig = computed(() =>
+  normalizeFieldConfig(settings.value?.showFieldConfig ?? defaultFieldConfig()),
+)
+const orderedFields = computed(() => visibleFields(fieldConfig.value))
+
+function fieldId(key: string): string {
+  return `field-${key}`
+}
+
+function inputId(key: string): string {
+  return `input-${key}`
+}
+
+// 时长与结束时间推导
+const parsedDuration = computed(() => parseDurationText(form.durationText))
+const durationError = computed(() => parsedDuration.value.error)
+const derivedEnd = computed(() =>
+  resolveEndAt({
+    startAt: form.startAt,
+    endAt: form.endAt,
+    durationMin: parsedDuration.value.value,
+  }),
+)
+const endAtDisplay = computed<ISODate | null>(() => {
+  if (form.endAt) {
+    return form.endAt
+  }
+  const resolution = derivedEnd.value
+  return resolution?.derived ? resolution.at : null
+})
+
+function datePart(value: ISODate | null): string {
+  return splitWallDateTime(value).date
+}
+
+function timePart(value: ISODate | null): string {
+  return splitWallDateTime(value).time
+}
+
+function onDatePart(field: 'saleStartAt' | 'startAt' | 'endAt', date: string): void {
+  if (field === 'endAt') {
+    form.endAt = joinWallDateTime(date, timePart(endAtDisplay.value))
+    return
+  }
+  form[field] = setDateTimePart(form[field], 'date', date)
+}
+
+function onTimePart(field: 'saleStartAt' | 'startAt' | 'endAt', time: string): void {
+  if (field === 'endAt') {
+    form.endAt = joinWallDateTime(datePart(endAtDisplay.value), time)
+    return
+  }
+  form[field] = setDateTimePart(form[field], 'time', time)
+}
+
+// 卡片样式与背景
+const cardStyleOptions: ChipOption[] = [
+  { value: 'standard', label: '标准' },
+  { value: 'emphasis', label: '强化' },
+  { value: 'faded', label: '淡化' },
+]
+const bgModeOptions: ChipOption[] = [
+  { value: 'gradient', label: '渐变' },
+  { value: 'solid', label: '纯色' },
+]
+const bgPreviewStyle = computed(() => cardSurfaceStyle(form.bg))
+
 function setCardStyle(value: string | number): void {
   form.cardStyle = value === 'emphasis' || value === 'faded' ? value : 'standard'
 }
@@ -229,6 +233,9 @@ function resetBg(): void {
 function onCalendarSyncToggle(): void {
   showToast('该功能敬请期待')
 }
+
+// 保存与复制
+const saving = ref(false)
 
 async function duplicate(): Promise<void> {
   const id = showId.value

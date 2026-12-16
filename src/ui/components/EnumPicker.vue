@@ -40,16 +40,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 const services = useServices()
 const { items } = useDictList(props.name, { includeHidden: true })
 
-const title = computed(() => FIELD_TITLES[props.name])
+// 弹层打开与选项选择
 const open = ref(false)
 const keyword = ref('')
 const view = ref<'select' | 'manage'>('select')
 const managingId = ref<string | null>(null)
-const manageLabel = ref('')
-const manageError = ref<string | null>(null)
-const busy = ref(false)
-const pendingDelete = ref<{ id: string; label: string; count: number } | null>(null)
-const deleting = ref(false)
+const title = computed(() => FIELD_TITLES[props.name])
 
 const selectedSet = computed(() => new Set(props.modelValue))
 const keywordTrimmed = computed(() => keyword.value.trim())
@@ -68,24 +64,6 @@ const canCreate = computed(() => keywordTrimmed.value.length > 0 && !exactExists
 const selectedLabels = computed(() =>
   props.modelValue.map((id) => items.value.find((item) => item.id === id)?.label ?? '已删除项'),
 )
-const managing = computed(() => items.value.find((item) => item.id === managingId.value) ?? null)
-const sheetTitle = computed(() =>
-  view.value === 'manage'
-    ? `管理「${managing.value?.label ?? ''}」`
-    : props.multiple
-      ? `选择${title.value}`
-      : title.value,
-)
-const deleteMessage = computed(() => {
-  const target = pendingDelete.value
-  if (!target) {
-    return ''
-  }
-  if (target.count > 0) {
-    return `「${target.label}」正被 ${target.count} 场演出使用。删除后将从这些演出中移除该选项，是否继续？`
-  }
-  return `确定删除「${target.label}」吗？`
-})
 
 function openSheet(): void {
   keyword.value = ''
@@ -113,6 +91,19 @@ function clearSelection(): void {
     open.value = false
   }
 }
+
+// 新建、重命名与隐藏选项
+const manageLabel = ref('')
+const manageError = ref<string | null>(null)
+const busy = ref(false)
+const managing = computed(() => items.value.find((item) => item.id === managingId.value) ?? null)
+const sheetTitle = computed(() =>
+  view.value === 'manage'
+    ? `管理「${managing.value?.label ?? ''}」`
+    : props.multiple
+      ? `选择${title.value}`
+      : title.value,
+)
 
 async function createNew(): Promise<void> {
   const label = keywordTrimmed.value
@@ -187,6 +178,20 @@ async function toggleHidden(item: DictItem): Promise<void> {
     busy.value = false
   }
 }
+
+// 删除选项
+const pendingDelete = ref<{ id: string; label: string; count: number } | null>(null)
+const deleting = ref(false)
+const deleteMessage = computed(() => {
+  const target = pendingDelete.value
+  if (!target) {
+    return ''
+  }
+  if (target.count > 0) {
+    return `「${target.label}」正被 ${target.count} 场演出使用。删除后将从这些演出中移除该选项，是否继续？`
+  }
+  return `确定删除「${target.label}」吗？`
+})
 
 async function askDelete(item: DictItem): Promise<void> {
   try {

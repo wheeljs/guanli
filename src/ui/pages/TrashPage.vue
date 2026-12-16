@@ -13,11 +13,10 @@ import type { ShowCardVM } from '@/data/ports/show'
 
 const services = useServices()
 
+// 回收站列表加载
 const cards = ref<ShowCardVM[]>([])
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const busy = ref(false)
-const purgeTarget = ref<{ mode: 'single' | 'all'; card: ShowCardVM | null } | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -37,6 +36,10 @@ onMounted(() => {
 })
 
 useDataChanged(() => load())
+
+// 恢复与彻底删除
+const busy = ref(false)
+const purgeTarget = ref<{ mode: 'single' | 'all'; card: ShowCardVM | null } | null>(null)
 
 async function restore(card: ShowCardVM): Promise<void> {
   if (busy.value) {

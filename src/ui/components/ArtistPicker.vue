@@ -28,22 +28,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 const services = useServices()
 const { items } = useDictList('artist', { includeHidden: true })
 
+// 弹层打开与选项选择
 const open = ref(false)
 const keyword = ref('')
 const view = ref<'select' | 'edit'>('select')
 const editId = ref<string | null>(null)
-const editName = ref('')
-const editNote = ref('')
-const editMembers = ref<ArtistMember[]>([])
-const memberInput = ref('')
-const importSourceId = ref('')
-const manageError = ref<string | null>(null)
-const busy = ref(false)
-const pendingDelete = ref<{ id: string; label: string; count: number } | null>(null)
-const deleting = ref(false)
+const title = computed(() => (props.multiple ? '选择艺人' : '艺人'))
 
 const selectedSet = computed(() => new Set(props.modelValue))
-const title = computed(() => (props.multiple ? '选择艺人' : '艺人'))
 const keywordTrimmed = computed(() => keyword.value.trim())
 const candidates = computed(() => {
   const kw = keywordTrimmed.value.toLowerCase()
@@ -69,23 +61,6 @@ const selectedLabels = computed(() =>
     return note ? `${item.label}（${note}）` : item.label
   }),
 )
-const editing = computed(() => items.value.find((item) => item.id === editId.value) ?? null)
-const memberSources = computed(() =>
-  items.value.filter((item) => item.id !== editId.value && (item.profile?.members.length ?? 0) > 0),
-)
-const sheetTitle = computed(() =>
-  view.value === 'edit' ? `编辑艺人「${editing.value?.label ?? ''}」` : title.value,
-)
-const deleteMessage = computed(() => {
-  const target = pendingDelete.value
-  if (!target) {
-    return ''
-  }
-  if (target.count > 0) {
-    return `「${target.label}」正被 ${target.count} 场演出使用（含嘉宾）。删除后将从这些演出中移除该艺人，是否继续？`
-  }
-  return `确定删除艺人「${target.label}」吗？`
-})
 
 function artistDisplay(item: DictItem): string {
   const note = item.profile?.note
@@ -119,6 +94,10 @@ function clearSelection(): void {
   }
 }
 
+// 新建艺人
+const manageError = ref<string | null>(null)
+const busy = ref(false)
+
 async function createNew(): Promise<void> {
   const label = keywordTrimmed.value
   if (!label || busy.value) {
@@ -146,6 +125,20 @@ async function createNew(): Promise<void> {
     busy.value = false
   }
 }
+
+// 编辑艺人信息与成员的来源
+const editName = ref('')
+const editNote = ref('')
+const editMembers = ref<ArtistMember[]>([])
+const memberInput = ref('')
+const importSourceId = ref('')
+const editing = computed(() => items.value.find((item) => item.id === editId.value) ?? null)
+const memberSources = computed(() =>
+  items.value.filter((item) => item.id !== editId.value && (item.profile?.members.length ?? 0) > 0),
+)
+const sheetTitle = computed(() =>
+  view.value === 'edit' ? `编辑艺人「${editing.value?.label ?? ''}」` : title.value,
+)
 
 function startEdit(item: DictItem): void {
   view.value = 'edit'
@@ -240,6 +233,20 @@ async function saveArtist(): Promise<void> {
     busy.value = false
   }
 }
+
+// 删除艺人
+const pendingDelete = ref<{ id: string; label: string; count: number } | null>(null)
+const deleting = ref(false)
+const deleteMessage = computed(() => {
+  const target = pendingDelete.value
+  if (!target) {
+    return ''
+  }
+  if (target.count > 0) {
+    return `「${target.label}」正被 ${target.count} 场演出使用（含嘉宾）。删除后将从这些演出中移除该艺人，是否继续？`
+  }
+  return `确定删除艺人「${target.label}」吗？`
+})
 
 async function askDelete(): Promise<void> {
   const item = editing.value
