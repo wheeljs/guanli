@@ -1,0 +1,170 @@
+import Dexie from 'dexie'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createLocalDataLayer, type LocalDataLayer } from '@/data/local'
+import { servicesPlugin } from '@/test/fake-services'
+import ShowDetailPage from '@/ui/pages/ShowDetailPage.vue'
+import ShowEditorPage from '@/ui/pages/ShowEditorPage.vue'
+
+let seq = 0
+const layers: LocalDataLayer[] = []
+
+async function createLayer(): Promise<LocalDataLayer> {
+  seq += 1
+  const layer = await createLocalDataLayer({ dbName: `test-m3-pages-${Date.now()}-${seq}` })
+  layers.push(layer)
+  return layer
+}
+
+afterEach(async () => {
+  document.body.innerHTML = ''
+  for (const layer of layers.splice(0)) {
+    const name = layer.db.name
+    layer.close()
+    await Dexie.delete(name).catch(() => undefined)
+  }
+})
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 8; i += 1) {
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+}
+
+function createTestRouter() {
+  const stub = { template: '<div />' }
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: stub },
+      { path: '/shows/new', component: stub },
+      { path: '/shows/:id', component: stub },
+      { path: '/shows/:id/edit', component: stub },
+      { path: '/trash', component: stub },
+      { path: '/settings/fields', component: stub },
+      { path: '/:pathMatch(.*)*', component: stub },
+    ],
+  })
+}
+
+async function seedShow(layer: LocalDataLayer) {
+  const [city] = await layer.dict.ensure('city', ['上海'])
+  const [venue] = await layer.dict.ensure('venue', ['梅赛德斯-奔驰文化中心'])
+  const types = await layer.dict.list('showType', { includeHidden: true })
+  const statuses = await layer.dict.list('showStatus', { includeHidden: true })
+  const type = types.find((item) => item.label === '演唱会') ?? types[0]
+  const status = statuses.find((item) => item.builtinCode === 'status.normal')
+  if (!city || !venue || !type || !status) throw new Error('基础枚举未就绪')
+  return layer.shows.create({
+    title: '李健「万物安生时」',
+    cityId: city.id,
+    venueId: venue.id,
+    typeId: type.id,
+    statusId: status.id,
+    startAt: '2026-12-20T19:30',
+    durationMin: 150,
+    price: { amountMinor: 68000, currency: 'CNY' },
+    setlist: {
+      chapters: [{ id: 'ch1', title: '第一章', order: 0 }],
+      songs: [
+        { id: 's1', title: '贝加尔湖畔', singers: ['李健'], chapterId: 'ch1', order: 0 },
+        { id: 's2', title: '未分配的歌', singers: [], chapterId: null, order: 0 },
+      ],
+    },
+  })
+}
+
+describe('M3 页面集成（真实本地数据层）', () => {
+  it('详情页渲染演出信息与歌单，并支持标题就地编辑', async () => {
+    const layer = await createLayer()
+    const show = await seedShow(layer)
+    const router = createTestRouter()
+    await router.push(`/shows/${show.id}`)
+    await router.isReady()
+
+    const wrapper = mount(ShowDetailPage, {
+      global: { plugins: [router, servicesPlugin(layer)] },
+    })
+    await settle()
+
+    expect(wrapper.get('h1').text()).toBe('李健「万物安生时」')
+    expect(wrapper.text()).toContain('梅赛德斯-奔驰文化中心')
+    expect(wrapper.text()).toContain('¥680.00 CNY')
+    // 结束时间由时长自动派生
+    expect(wrapper.text()).toContain('2026-12-20 22:00')
+    expect(wrapper.text()).toContain('（自动计算）')
+
+    // 切换到演出歌单页签
+    await wrapper.get('#tab-setlist').trigger('click')
+    expect(wrapper.text()).toContain('第一章')
+    expect(wrapper.text()).toContain('贝加尔湖畔')
+    expect(wrapper.text()).toContain('未分配')
+
+    // 标题就地编辑
+    await wrapper.get('button[aria-label="编辑演出名称"]').trigger('click')
+    const titleInput = wrapper.get('input[aria-label="演出名称"]')
+    await titleInput.setValue('李健「万物安生时」上海站')
+    const done = wrapper.findAll('button').find((button) => button.text() === '完成')
+    expect(done).toBeDefined()
+    await done?.trigger('click')
+    await settle()
+
+    expect((await layer.shows.get(show.id))?.title).toBe('李健「万物安生时」上海站')
+    expect(wrapper.get('h1').text()).toBe('李健「万物安生时」上海站')
+    wrapper.unmount()
+  })
+
+  it('编辑页载入已有演出并可保存修改', async () => {
+    const layer = await createLayer()
+    const show = await seedShow(layer)
+    const router = createTestRouter()
+    await router.push(`/shows/${show.id}/edit`)
+    await router.isReady()
+
+    const wrapper = mount(ShowEditorPage, {
+      global: { plugins: [router, servicesPlugin(layer)] },
+    })
+    await settle()
+
+    const titleInput = wrapper.get('input#input-title')
+    expect((titleInput.element as HTMLInputElement).value).toBe('李健「万物安生时」')
+    expect(wrapper.find('input[type="date"]').exists()).toBe(true)
+
+    await titleInput.setValue('改名后的演出')
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    await settle()
+
+    expect((await layer.shows.get(show.id))?.title).toBe('改名后的演出')
+    expect(router.currentRoute.value.path).toBe(`/shows/${show.id}`)
+    wrapper.unmount()
+  })
+
+  it('新建页展示全部默认字段，并拦截必填校验', async () => {
+    const layer = await createLayer()
+    const router = createTestRouter()
+    await router.push('/shows/new')
+    await router.isReady()
+
+    const wrapper = mount(ShowEditorPage, {
+      global: { plugins: [router, servicesPlugin(layer)] },
+    })
+    await settle()
+
+    expect(wrapper.text()).toContain('演出名称')
+    expect(wrapper.text()).toContain('演出场馆')
+    expect(wrapper.text()).toContain('同步到系统日历')
+    expect(wrapper.text()).toContain('自定义纪念场次')
+    expect(wrapper.text()).toContain('场馆座位图')
+    expect(wrapper.text()).toContain('建议渠道：大麦')
+
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('请填写演出名称')
+    expect(await layer.shows.listAll()).toHaveLength(0)
+    expect(router.currentRoute.value.path).toBe('/shows/new')
+    wrapper.unmount()
+  })
+})

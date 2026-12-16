@@ -17,6 +17,36 @@ export const router = createRouter({
       meta: { title: '演迹' },
     },
     {
+      path: '/shows/new',
+      name: 'show-new',
+      component: () => import('@/ui/pages/ShowEditorPage.vue'),
+      meta: { title: '新建演出' },
+    },
+    {
+      path: '/shows/:id',
+      name: 'show-detail',
+      component: () => import('@/ui/pages/ShowDetailPage.vue'),
+      meta: { title: '演出详情' },
+    },
+    {
+      path: '/shows/:id/edit',
+      name: 'show-edit',
+      component: () => import('@/ui/pages/ShowEditorPage.vue'),
+      meta: { title: '编辑演出' },
+    },
+    {
+      path: '/trash',
+      name: 'trash',
+      component: () => import('@/ui/pages/TrashPage.vue'),
+      meta: { title: '回收站' },
+    },
+    {
+      path: '/settings/fields',
+      name: 'field-settings',
+      component: () => import('@/ui/pages/FieldSettingsPage.vue'),
+      meta: { title: '页面字段配置' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },

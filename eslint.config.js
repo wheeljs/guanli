@@ -72,5 +72,23 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['src/ui/**/*.{ts,vue}', 'src/domain/**/*.{ts,vue}'],
+    rules: {
+      // 分层约束：UI / domain 只能通过 data/ports 端口与 app/providers 访问数据
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['dexie', '@/data/local', '@/data/local/*', '@/data/sync', '@/data/sync/*'],
+              message:
+                'UI / domain 不允许直接依赖本地数据实现，请使用 data/ports 端口与 app/providers。',
+            },
+          ],
+        },
+      ],
+    },
+  },
   configPrettier,
 ])

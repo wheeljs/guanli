@@ -1,10 +1,10 @@
 # 演迹 · concert-history
 
-个人观演记录 App：记录看过的每一场演出、歌单、票根照与感受。移动端优先的本地优先 Web App，数据存本机 IndexedDB，通过用户自己的 WebDAV 同步。
+个人观演记录 App：记录看过的每一场演出、歌单与感受。移动端优先的本地优先 Web App，数据存本机 IndexedDB，通过用户自己的 WebDAV 同步。
 
 - 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome
 - 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
-- 当前进度：M0 脚手架
+- 当前进度：M3 首页与演出 CRUD 完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情），下一步 M4 歌单与艺人
 
 ## 开发
 

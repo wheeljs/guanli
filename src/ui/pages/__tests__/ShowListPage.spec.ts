@@ -1,12 +1,42 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, afterEach } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import ShowListPage from '@/ui/pages/ShowListPage.vue'
+import { createFakeServices, makeCard, servicesPlugin } from '@/test/fake-services'
 
-describe('ShowListPage 外壳', () => {
-  it('渲染标题、快捷状态条与新建入口', () => {
-    const wrapper = mount(ShowListPage)
+function createTestRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/shows/new', component: { template: '<div />' } },
+      { path: '/shows/:id', component: { template: '<div />' } },
+      { path: '/trash', component: { template: '<div />' } },
+      { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
+    ],
+  })
+}
 
-    expect(wrapper.get('h1').text()).toBe('演迹')
+async function mountListPage(services: ReturnType<typeof createFakeServices>) {
+  const router = createTestRouter()
+  await router.push('/')
+  await router.isReady()
+  return mount(ShowListPage, {
+    global: { plugins: [router, servicesPlugin(services)] },
+  })
+}
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+
+describe('ShowListPage', () => {
+  it('渲染标题、快捷状态条与新建入口', async () => {
+    const services = createFakeServices()
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toContain('演迹')
 
     const chips = wrapper.findAll('nav button')
     expect(chips.map((chip) => chip.text())).toEqual([
@@ -21,5 +51,36 @@ describe('ShowListPage 外壳', () => {
 
     const fab = wrapper.get('button[aria-label="新建演出"]')
     expect(fab.attributes('type')).toBe('button')
+  })
+
+  it('按阶段分组渲染卡片，并支持快捷状态条切换', async () => {
+    const services = createFakeServices({
+      cards: [
+        makeCard({ id: 'past-1', title: '去年那场', stage: 'past', daysSinceStart: 30 }),
+        makeCard({ id: 'up-1', title: '下一场', stage: 'upcoming' }),
+        makeCard({ id: 'pending-1', title: '还没开售', stage: 'pending' }),
+      ],
+    })
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+
+    const headings = wrapper.findAll('main h2').map((heading) => heading.text())
+    expect(headings).toEqual(['已开演', '待开演', '未开售'])
+    expect(wrapper.text()).toContain('已过去 30 天')
+    expect(wrapper.text()).toContain('去年那场')
+
+    const chips = wrapper.findAll('nav button')
+    await chips[1]?.trigger('click')
+    await flushPromises()
+    expect(services.listCardsQueries.at(-1)?.chip?.key).toBe('past')
+    expect(wrapper.text()).toContain('去年那场')
+    expect(wrapper.text()).not.toContain('下一场')
+  })
+
+  it('空态展示新建引导', async () => {
+    const services = createFakeServices()
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+    expect(wrapper.text()).toContain('还没有演出记录')
   })
 })
