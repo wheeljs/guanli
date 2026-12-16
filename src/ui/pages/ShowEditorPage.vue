@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useServices } from '@/app/providers'
@@ -116,15 +116,13 @@ async function loadForm(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  void loadForm()
-})
-
-watch(showId, (next, previous) => {
-  if (next !== previous) {
+watch(
+  showId,
+  () => {
     void loadForm()
-  }
-})
+  },
+  { immediate: true },
+)
 
 // 字段配置与输入定位
 const fieldConfig = computed(() =>
