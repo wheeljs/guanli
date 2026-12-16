@@ -50,7 +50,7 @@ function createTestRouter() {
   })
 }
 
-async function seedShow(layer: LocalDataLayer) {
+async function seedShow(layer: LocalDataLayer, title = '李健「万物安生时」') {
   const [city] = await layer.dict.ensure('city', ['上海'])
   const [venue] = await layer.dict.ensure('venue', ['梅赛德斯-奔驰文化中心'])
   const types = await layer.dict.list('showType', { includeHidden: true })
@@ -61,7 +61,7 @@ async function seedShow(layer: LocalDataLayer) {
     throw new Error('基础枚举未就绪')
   }
   return layer.shows.create({
-    title: '李健「万物安生时」',
+    title,
     cityId: city.id,
     venueId: venue.id,
     typeId: type.id,
@@ -181,6 +181,28 @@ describe('M3 页面集成（真实本地数据层）', () => {
     expect(wrapper.text()).toContain('请填写演出名称')
     expect(await layer.shows.listAll()).toHaveLength(0)
     expect(router.currentRoute.value.path).toBe('/shows/new')
+    wrapper.unmount()
+  })
+
+  it('详情页在同一路由切换演出 id 时重新加载并更新标题', async () => {
+    const layer = await createLayer()
+    const first = await seedShow(layer, '第一场演出')
+    const second = await seedShow(layer, '第二场演出')
+    const router = createTestRouter()
+    await router.push(`/shows/${first.id}`)
+    await router.isReady()
+
+    const wrapper = mount(ShowDetailPage, {
+      global: { plugins: [router, servicesPlugin(layer)] },
+    })
+    await settle()
+    expect(wrapper.get('h1').text()).toBe('第一场演出')
+    expect(document.title).toBe('第一场演出 · 观历')
+
+    await router.push(`/shows/${second.id}`)
+    await settle()
+    expect(wrapper.get('h1').text()).toBe('第二场演出')
+    expect(document.title).toBe('第二场演出 · 观历')
     wrapper.unmount()
   })
 })

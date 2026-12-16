@@ -39,8 +39,10 @@ const detail = ref<ShowDetailVM | null>(null)
 const settings = ref<Settings | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
+let loadSequence = 0
 
 async function load(silent = false): Promise<void> {
+  const sequence = ++loadSequence
   if (!silent) {
     loading.value = true
   }
@@ -49,6 +51,9 @@ async function load(silent = false): Promise<void> {
       services.queries.getDetail(showId.value),
       services.settings.get(),
     ])
+    if (sequence !== loadSequence) {
+      return
+    }
     settings.value = loadedSettings
     detail.value = loadedDetail ?? null
     if (loadedDetail) {
@@ -58,13 +63,16 @@ async function load(silent = false): Promise<void> {
       loadError.value = '演出不存在或已移入回收站'
     }
   } catch (err) {
+    if (sequence !== loadSequence) {
+      return
+    }
     if (!detail.value) {
       loadError.value = errorMessage(err, '加载失败，请重试')
     } else {
       showToast(errorMessage(err, '刷新失败'), 'error')
     }
   } finally {
-    if (!silent) {
+    if (sequence === loadSequence && !silent) {
       loading.value = false
     }
   }
@@ -417,6 +425,27 @@ watch(editingKey, (key) => {
   if (key === null && pendingExternalRefresh) {
     pendingExternalRefresh = false
     void load(true)
+  }
+})
+
+// 同路由不同演出 id（如详情页复制后跳转）会复用组件实例，需要重置并重新加载
+function resetForShowChange(): void {
+  loadSequence += 1
+  detail.value = null
+  loading.value = true
+  loadError.value = null
+  activeTab.value = 'info'
+  editingKey.value = null
+  deleteOpen.value = false
+  deleting.value = false
+  favoriteBusy.value = false
+  pendingExternalRefresh = false
+  void load()
+}
+
+watch(showId, (next, previous) => {
+  if (next !== previous) {
+    resetForShowChange()
   }
 })
 </script>
