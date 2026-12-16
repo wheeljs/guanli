@@ -37,6 +37,8 @@ export interface LocalSyncServiceOptions {
   now?: () => string
   dict?: DictService
   onDataChanged?: () => void | Promise<void>
+  /** 写回本地提交后回调（用于跨标签页数据变更通知） */
+  onWrite?: () => void
   /** 是否在本地写操作后防抖自动推送（默认关闭；应用入口开启） */
   autoSync?: boolean
   /** 自动推送防抖延迟（毫秒），默认 30000 */
@@ -98,6 +100,7 @@ export class LocalSyncService implements SyncService {
   private readonly now: () => string
   private readonly dict?: DictService
   private readonly onDataChanged?: () => void | Promise<void>
+  private readonly onWrite?: () => void
   private readonly autoSync: boolean
   private readonly autoSyncDebounceMs: number
   private readonly settingsRepository: LocalSettingsRepository
@@ -112,6 +115,7 @@ export class LocalSyncService implements SyncService {
     this.now = options.now ?? (() => new Date().toISOString())
     this.dict = options.dict
     this.onDataChanged = options.onDataChanged
+    this.onWrite = options.onWrite
     this.autoSync = options.autoSync ?? false
     this.autoSyncDebounceMs = options.autoSyncDebounceMs ?? 30_000
     this.settingsRepository = new LocalSettingsRepository(db)
@@ -399,6 +403,7 @@ export class LocalSyncService implements SyncService {
     } finally {
       this.applying = false
     }
+    this.onWrite?.()
     await this.dict?.preload()
     await this.onDataChanged?.()
   }

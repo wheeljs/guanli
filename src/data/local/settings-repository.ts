@@ -15,11 +15,18 @@ export function createDefaultSettings(): Settings {
   }
 }
 
+export interface LocalSettingsRepositoryOptions {
+  /** 写入提交后回调（用于跨标签页数据变更通知） */
+  onWrite?: () => void
+}
+
 export class LocalSettingsRepository implements SettingsRepository {
   private readonly db: AppDatabase
+  private readonly onWrite?: () => void
 
-  constructor(db: AppDatabase) {
+  constructor(db: AppDatabase, options: LocalSettingsRepositoryOptions = {}) {
     this.db = db
+    this.onWrite = options.onWrite
   }
 
   async get(): Promise<Settings> {
@@ -47,6 +54,7 @@ export class LocalSettingsRepository implements SettingsRepository {
         value: new Date().toISOString(),
       })
     })
+    this.onWrite?.()
   }
 
   private normalize(settings: Settings): Settings {

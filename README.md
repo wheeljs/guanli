@@ -4,7 +4,7 @@
 
 - 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome
 - 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
-- 当前进度：M6 验收与打磨完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA / M6 懒加载图片、离线壳与文档验收清单）
+- 当前进度：M7 多标签页数据变更通知完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA / M6 懒加载图片、离线壳与文档验收清单 / M7 BroadcastChannel 跨标签页刷新字典缓存与当前页面）
 
 ## 开发
 
@@ -56,4 +56,4 @@ src/
 - 性能：Lighthouse（移动端）检查 PWA 可安装、离线壳、图片懒加载与首屏体积。
 - 待真账号验证（当前环境无 WebDAV 账号，未做实网测试）：坚果云 / InfiniCLOUD 等服务的 CORS 响应头、ETag 稳定性、`If-Match` 412 行为、单文件大小与限频；必要时使用 `WEBDAV_PROXY_TARGET` 开发代理或 Capacitor 壳原生 HTTP。
 - 真机图片压缩：HEIC / 超大图 / EXIF 方向在 iOS 与 Android 上的表现需真机确认。
-- 已知限制：同步为记录级 LWW（不做字段级合并）；设置同步按 `settingsUpdatedAt` 整组覆盖；多标签页目前仅通过 `navigator.locks` 串行同步，跨标签页实时刷新（BroadcastChannel）未实现，切换标签页/回前台后重新加载可见最新数据；schema 版本升级迁移策略已预留 `schemaVersion` 校验，尚未编写迁移脚本。
+- 已知限制：同步为记录级 LWW（不做字段级合并）；设置同步按 `settingsUpdatedAt` 整组覆盖；多标签页通过 `navigator.locks` 串行同步，写入 / 同步 / 导入提交后经 `BroadcastChannel` 通知其他标签页刷新字典缓存，并静默刷新列表、详情、回收站与字段配置页（正在编辑的表单页不自动覆盖草稿）；schema 版本升级迁移策略已预留 `schemaVersion` 校验，尚未编写迁移脚本。

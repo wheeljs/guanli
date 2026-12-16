@@ -1,6 +1,7 @@
 import type { App, InjectionKey } from 'vue'
 import { inject } from 'vue'
 import type { DictService } from '@/data/ports/dict'
+import type { DataEvents } from '@/data/ports/events'
 import type { CatalogExporter } from '@/data/ports/export'
 import type { MediaRepository } from '@/data/ports/media'
 import type { SettingsRepository } from '@/data/ports/settings'
@@ -19,6 +20,7 @@ export interface AppServices {
   settings: SettingsRepository
   exporter: CatalogExporter
   sync: SyncService
+  events: DataEvents
 }
 
 export const servicesKey: InjectionKey<AppServices> = Symbol('app-services')

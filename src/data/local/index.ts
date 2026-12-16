@@ -1,10 +1,13 @@
 import type { DictService } from '@/data/ports/dict'
+import type { DataEvents } from '@/data/ports/events'
 import type { CatalogExporter } from '@/data/ports/export'
 import type { MediaRepository } from '@/data/ports/media'
 import type { SettingsRepository } from '@/data/ports/settings'
 import type { ShowQueryService, ShowRepository } from '@/data/ports/show'
 import type { SyncAdapter, SyncService, WebDavConfig } from '@/data/ports/sync'
 import type { IdFactory } from '@/domain/ids'
+import { createCrossTabNotifier, type CrossTabNotifier } from './cross-tab'
+import { LocalDataEvents } from './data-events'
 import { AppDatabase } from './db'
 import { LocalDictService } from './dict-service'
 import { LocalCatalogExporter } from './exporter'
@@ -25,6 +28,7 @@ export interface LocalDataLayer {
   settings: SettingsRepository
   exporter: CatalogExporter
   sync: SyncService
+  events: DataEvents
   close: () => void
 }
 
@@ -36,7 +40,8 @@ export interface CreateLocalDataLayerOptions {
   nowIso?: () => string
   newId?: IdFactory
   compress?: ImageCompressor
-  onDataChanged?: () => void | Promise<void>
+  /** 跨标签页数据变更通知实现（测试可注入内存实现；默认 BroadcastChannel） */
+  crossTabNotifier?: CrossTabNotifier
   /** 同步适配器工厂（测试注入内存适配器；默认 WebDavAdapter） */
   syncAdapterFactory?: (config: WebDavConfig) => SyncAdapter
   /** 本地写操作后防抖自动推送（应用入口开启；测试默认关闭） */
@@ -55,17 +60,31 @@ export async function createLocalDataLayer(
   await db.open()
   await ensureBuiltinEnums(db)
 
-  const dict = new LocalDictService(db)
+  const dataEvents = new LocalDataEvents()
+  const crossTab = options.crossTabNotifier ?? createCrossTabNotifier()
+  const notifyCrossTab = (): void => crossTab.notify()
+
+  const dict = new LocalDictService(db, { onWrite: notifyCrossTab })
+  // 其他标签页写入提交后：刷新本标签页字典缓存，再通知 UI 静默重新拉取页面数据
+  const unsubscribeCrossTab = crossTab.subscribe(() => {
+    void (async () => {
+      await dict.preload()
+      dataEvents.notify()
+    })()
+  })
+  const notifySyncOrImport = (): void => dataEvents.notify()
   const shows = new LocalShowRepository(db, {
     now: options.nowIso,
     newId: options.newId,
+    onWrite: notifyCrossTab,
   })
   const queries = new LocalShowQueryService(db, dict, { now: options.now })
   const localSync = new LocalSyncService(db, {
     adapterFactory: options.syncAdapterFactory,
     now: options.nowIso,
     dict,
-    onDataChanged: options.onDataChanged,
+    onWrite: notifyCrossTab,
+    onDataChanged: notifySyncOrImport,
     autoSync: options.autoSync,
     autoSyncDebounceMs: options.autoSyncDebounceMs,
   })
@@ -73,10 +92,11 @@ export async function createLocalDataLayer(
     compress: options.compress,
     fetchMissingBlob: (hash) => localSync.downloadBlob(hash),
   })
-  const settings = new LocalSettingsRepository(db)
+  const settings = new LocalSettingsRepository(db, { onWrite: notifyCrossTab })
   const exporter = new LocalCatalogExporter(db, dict, {
     now: options.nowIso,
-    onDataChanged: options.onDataChanged,
+    onWrite: notifyCrossTab,
+    onDataChanged: notifySyncOrImport,
   })
 
   return {
@@ -88,7 +108,10 @@ export async function createLocalDataLayer(
     settings,
     exporter,
     sync: localSync,
+    events: dataEvents,
     close: () => {
+      unsubscribeCrossTab()
+      crossTab.close()
       localSync.dispose()
       db.close()
     },

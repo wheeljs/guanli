@@ -72,15 +72,22 @@ interface DictCache {
  * - 内部缓存每个字典的 id → DictItem；数据源是 enums / artists 两张表（将来换 HTTP 只改加载实现）
  * - preload 预热（single-flight）；读不抛错，写抛 AppError 并递增版本号通知订阅者
  */
+export interface LocalDictServiceOptions {
+  /** 写入提交后回调（用于跨标签页数据变更通知） */
+  onWrite?: () => void
+}
+
 export class LocalDictService implements DictService {
   private readonly db: AppDatabase
+  private readonly onWrite?: () => void
   private readonly caches = new Map<DictName, DictCache>()
   private readonly inflight = new Map<DictName, Promise<void>>()
   private readonly versions = new Map<DictName, number>()
   private readonly listeners = new Set<(names: DictName[]) => void>()
 
-  constructor(db: AppDatabase) {
+  constructor(db: AppDatabase, options: LocalDictServiceOptions = {}) {
     this.db = db
+    this.onWrite = options.onWrite
   }
 
   async preload(names: readonly DictName[] = ALL_DICT_NAMES): Promise<void> {
@@ -180,7 +187,10 @@ export class LocalDictService implements DictService {
       result.push(item)
     }
 
-    if (created) this.bumpVersion([name])
+    if (created) {
+      this.bumpVersion([name])
+      this.onWrite?.()
+    }
     return result
   }
 
@@ -223,6 +233,7 @@ export class LocalDictService implements DictService {
       const nextItem = enumRecordToItem(row)
       cache.items.set(id, nextItem)
       this.bumpVersion([name])
+      this.onWrite?.()
       return
     }
 
@@ -255,6 +266,7 @@ export class LocalDictService implements DictService {
     const previousUsage = cached.usageCount
     cache.items.set(id, artistRecordToItem(row, previousUsage))
     this.bumpVersion([name])
+    this.onWrite?.()
   }
 
   async impactCount(name: DictName, id: string): Promise<number> {
@@ -310,6 +322,7 @@ export class LocalDictService implements DictService {
 
     cache.items.delete(id)
     this.bumpVersion([name])
+    this.onWrite?.()
     return { affectedShows }
   }
 

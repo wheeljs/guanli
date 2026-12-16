@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
@@ -15,6 +15,7 @@ import MoneyInput from '@/ui/components/MoneyInput.vue'
 import StarRating from '@/ui/components/StarRating.vue'
 import TextField from '@/ui/components/TextField.vue'
 import TimeField from '@/ui/components/TimeField.vue'
+import { useDataChanged } from '@/ui/composables/use-data-events'
 import { showToast } from '@/ui/composables/use-toast'
 import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
@@ -104,6 +105,30 @@ async function load(silent = false): Promise<void> {
 
 onMounted(() => {
   void load()
+})
+
+let pendingExternalRefresh = false
+
+function refreshFromExternalChange(): void {
+  if (!detail.value) {
+    void load()
+    return
+  }
+  // 正在就地编辑时先记下，结束编辑后再静默刷新，避免覆盖草稿
+  if (editingKey.value !== null || deleting.value) {
+    pendingExternalRefresh = true
+    return
+  }
+  void load(true)
+}
+
+useDataChanged(() => refreshFromExternalChange())
+
+watch(editingKey, (key) => {
+  if (key === null && pendingExternalRefresh) {
+    pendingExternalRefresh = false
+    void load(true)
+  }
 })
 
 function goBack(): void {

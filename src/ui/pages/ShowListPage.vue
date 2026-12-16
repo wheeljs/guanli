@@ -10,6 +10,7 @@ import EmptyState from '@/ui/components/EmptyState.vue'
 import FilterSheet from '@/ui/components/FilterSheet.vue'
 import IconButton from '@/ui/components/IconButton.vue'
 import MediaImage from '@/ui/components/MediaImage.vue'
+import { useDataChanged } from '@/ui/composables/use-data-events'
 import { useDictList, useDictVersion } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
 import { errorMessage } from '@/ui/lib/errors'
@@ -118,6 +119,8 @@ watch(chips, (list) => {
   if (!list.some((chip) => chip.key === activeChipKey.value))
     activeChipKey.value = list[0]?.key ?? 'all'
 })
+
+useDataChanged(() => reloadCards())
 
 onMounted(async () => {
   try {

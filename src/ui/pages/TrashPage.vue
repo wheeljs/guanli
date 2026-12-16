@@ -4,6 +4,7 @@ import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
 import EmptyState from '@/ui/components/EmptyState.vue'
+import { useDataChanged } from '@/ui/composables/use-data-events'
 import { showToast } from '@/ui/composables/use-toast'
 import { errorMessage } from '@/ui/lib/errors'
 import { formatIsoDateTime } from '@/ui/lib/format'
@@ -33,6 +34,8 @@ onMounted(() => {
   document.title = '回收站 · 观历'
   void load()
 })
+
+useDataChanged(() => load())
 
 async function restore(card: ShowCardVM): Promise<void> {
   if (busy.value) return

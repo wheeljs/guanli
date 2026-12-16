@@ -4,6 +4,7 @@ import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppSwitch from '@/ui/components/AppSwitch.vue'
 import IconButton from '@/ui/components/IconButton.vue'
+import { useDataChanged } from '@/ui/composables/use-data-events'
 import { showToast } from '@/ui/composables/use-toast'
 import {
   SHOW_FIELD_LABELS,
@@ -32,6 +33,16 @@ const rows = computed(() =>
   })),
 )
 
+async function refresh(): Promise<void> {
+  try {
+    const loaded = await services.settings.get()
+    settings.value = loaded
+    config.value = normalizeFieldConfig(loaded.showFieldConfig)
+  } catch {
+    // 静默刷新失败保留当前展示
+  }
+}
+
 onMounted(async () => {
   document.title = '页面字段配置 · 观历'
   try {
@@ -44,6 +55,8 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+useDataChanged(() => refresh())
 
 async function persist(next: ShowFieldSetting[]): Promise<void> {
   config.value = next

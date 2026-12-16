@@ -1,6 +1,7 @@
 import type { App } from 'vue'
 import { installServices, type AppServices } from '@/app/providers'
 import type { DictItem, DictListOptions, DictService, DictUpdatePatch } from '@/data/ports/dict'
+import type { DataEvents } from '@/data/ports/events'
 import type { DictName } from '@/domain/types'
 import type { ShowQuery, ShowQueryService } from '@/data/ports/show'
 import type { ShowCardVM } from '@/data/ports/show'
@@ -268,6 +269,22 @@ export class FakeSyncService implements SyncService {
   }
 }
 
+/** 测试用数据事件：手动触发“数据已变化” */
+export class FakeDataEvents implements DataEvents {
+  private readonly listeners = new Set<() => void>()
+
+  onDataChanged(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  emit(): void {
+    for (const listener of [...this.listeners]) listener()
+  }
+}
+
 export interface FakeServicesOptions {
   cards?: ShowCardVM[]
   trashCards?: ShowCardVM[]
@@ -276,12 +293,14 @@ export interface FakeServicesOptions {
   /** shows.listAll() 的返回（复用歌单 / 复用歌曲候选） */
   shows?: Show[]
   sync?: FakeSyncService
+  events?: FakeDataEvents
 }
 
 export interface FakeServicesBag extends AppServices {
   dict: FakeDictService
   cards: ShowCardVM[]
   sync: FakeSyncService
+  events: FakeDataEvents
   listCardsQueries: ShowQuery[]
   updateCalls: { id: string; patch: Record<string, unknown> }[]
 }
@@ -290,6 +309,7 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
   const dict = options.dict ?? new FakeDictService()
   const cards = options.cards ?? []
   const sync = options.sync ?? new FakeSyncService()
+  const events = options.events ?? new FakeDataEvents()
   const trashCards = options.trashCards ?? []
   const allShows = options.shows ?? []
   let settings: Settings = createDefaultSettings(options.settings)
@@ -329,6 +349,7 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
     dict,
     cards,
     sync,
+    events,
     listCardsQueries,
     updateCalls,
     queries,

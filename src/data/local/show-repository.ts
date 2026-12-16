@@ -11,6 +11,8 @@ import { addTombstone } from './sync-state'
 export interface LocalShowRepositoryOptions {
   now?: () => string
   newId?: IdFactory
+  /** 写入提交后回调（用于跨标签页数据变更通知） */
+  onWrite?: () => void
 }
 
 interface EnumRef {
@@ -76,11 +78,13 @@ export class LocalShowRepository implements ShowRepository {
   private readonly db: AppDatabase
   private readonly now: () => string
   private readonly newId: IdFactory
+  private readonly onWrite?: () => void
 
   constructor(db: AppDatabase, options: LocalShowRepositoryOptions = {}) {
     this.db = db
     this.now = options.now ?? defaultNow
     this.newId = options.newId ?? defaultIdFactory
+    this.onWrite = options.onWrite
   }
 
   async listAll(): Promise<Show[]> {
@@ -134,12 +138,13 @@ export class LocalShowRepository implements ShowRepository {
       await this.db.shows.add(show)
       await this.applyEnumUsageDelta(collectEnumRefs(show), 1, true, now)
     })
+    this.onWrite?.()
     return show
   }
 
   async update(id: string, patch: ShowPatch): Promise<Show> {
     const now = this.now()
-    return this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
+    const next = await this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
       const existing = await this.db.shows.get(id)
       if (!existing) throw new AppError('notFound', '演出不存在或已被彻底删除')
 
@@ -166,6 +171,8 @@ export class LocalShowRepository implements ShowRepository {
       await this.syncEnumUsage(existing, next, now)
       return next
     })
+    this.onWrite?.()
+    return next
   }
 
   async softDelete(id: string): Promise<void> {
@@ -176,6 +183,7 @@ export class LocalShowRepository implements ShowRepository {
       if (existing.deletedAt) return
       await this.db.shows.put({ ...existing, deletedAt: now, updatedAt: now })
     })
+    this.onWrite?.()
   }
 
   async restore(id: string): Promise<void> {
@@ -186,6 +194,7 @@ export class LocalShowRepository implements ShowRepository {
       if (!existing.deletedAt) return
       await this.db.shows.put({ ...existing, deletedAt: null, updatedAt: now })
     })
+    this.onWrite?.()
   }
 
   async purge(id: string): Promise<void> {
@@ -202,6 +211,7 @@ export class LocalShowRepository implements ShowRepository {
         await this.cleanupUnreferencedMedia([existing.cover?.hash, existing.seatMap?.hash])
       },
     )
+    this.onWrite?.()
   }
 
   async purgeTrashed(): Promise<void> {
@@ -222,11 +232,12 @@ export class LocalShowRepository implements ShowRepository {
         await this.cleanupUnreferencedMedia(mediaHashes)
       },
     )
+    this.onWrite?.()
   }
 
   async copy(id: string): Promise<Show> {
     const now = this.now()
-    return this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
+    const copied = await this.db.transaction('rw', this.db.shows, this.db.enums, async () => {
       const source = await this.db.shows.get(id)
       if (!source) throw new AppError('notFound', '演出不存在或已被彻底删除')
       const statusEnums = await this.db.enums.where('field').equals('showStatus').toArray()
@@ -241,6 +252,8 @@ export class LocalShowRepository implements ShowRepository {
       await this.applyEnumUsageDelta(collectEnumRefs(copied), 1, true, now)
       return copied
     })
+    this.onWrite?.()
+    return copied
   }
 
   private async syncEnumUsage(previous: Show, next: Show, now: string): Promise<void> {

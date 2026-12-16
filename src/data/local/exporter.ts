@@ -20,6 +20,8 @@ export interface LocalCatalogExporterOptions {
   now?: () => string
   /** 导入完成后回调（例如通知 UI 刷新列表） */
   onDataChanged?: () => void | Promise<void>
+  /** 写入提交后回调（用于跨标签页数据变更通知） */
+  onWrite?: () => void
 }
 
 function bytesToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -50,12 +52,14 @@ export class LocalCatalogExporter implements CatalogExporter {
   private readonly dict: DictService
   private readonly now: () => string
   private readonly onDataChanged?: () => void | Promise<void>
+  private readonly onWrite?: () => void
 
   constructor(db: AppDatabase, dict: DictService, options: LocalCatalogExporterOptions = {}) {
     this.db = db
     this.dict = dict
     this.now = options.now ?? (() => new Date().toISOString())
     this.onDataChanged = options.onDataChanged
+    this.onWrite = options.onWrite
   }
 
   async exportZip(): Promise<Blob> {
@@ -138,6 +142,7 @@ export class LocalCatalogExporter implements CatalogExporter {
         : await this.importMerge(manifest, blobs)
 
     await this.dict.preload()
+    this.onWrite?.()
     await this.onDataChanged?.()
     return result
   }

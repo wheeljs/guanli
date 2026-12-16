@@ -85,6 +85,20 @@ describe('ShowListPage', () => {
     expect(wrapper.text()).toContain('还没有演出记录')
   })
 
+  it('数据变化事件会触发列表静默刷新', async () => {
+    const services = createFakeServices({
+      cards: [makeCard({ id: 'past-1', title: '旧演出', stage: 'past' })],
+    })
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+    const before = services.listCardsQueries.length
+    expect(wrapper.text()).toContain('旧演出')
+
+    services.events.emit()
+    await flushPromises()
+    expect(services.listCardsQueries.length).toBe(before + 1)
+  })
+
   it('右上角设置入口跳转到设置页', async () => {
     const services = createFakeServices()
     const router = createTestRouter()
