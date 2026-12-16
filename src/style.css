@@ -1,0 +1,214 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC',
+    'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* 演迹自有 token（取自设计稿截图） */
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-pill: var(--ink-pill);
+  --color-fab: var(--fab);
+  --color-fab-foreground: var(--fab-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* 供 shadcn-vue 生成组件使用 */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+ * 设计 token（采样自设计稿截图）。对比度记录（WCAG AA）：
+ * - 正文 #1a1a1e / 背景 #f2f2f6 = 15.5
+ * - 次要文字 #6b6b73 / 背景 #f2f2f6 = 4.7
+ * - 白字 / 主色 #357f74 = 4.7
+ * - 深色卡片 #14110e：正文 #f5f3f0 = 17.0，次要 #c9c4bd = 10.9
+ * - FAB：图标 #2b1a0c / #e8a56c = 6.5
+ * 一期只有浅色主题（.dark 变量仅保留给 shadcn 组件结构，不启用）。
+ */
+:root {
+  --radius: 0.75rem;
+
+  --background: #f2f2f6;
+  --foreground: #1a1a1e;
+  --surface: #f9f9fb;
+  --surface-foreground: #1a1a1e;
+
+  --card: #ffffff;
+  --card-foreground: #1a1a1e;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a1e;
+
+  --primary: #357f74;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8ee;
+  --secondary-foreground: #1a1a1e;
+  --muted: #e8e8ee;
+  --muted-foreground: #6b6b73;
+  --accent: #e8e8ee;
+  --accent-foreground: #1a1a1e;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+
+  --border: #e0dfe6;
+  --input: #d5d4dc;
+  --ring: #2f7469;
+
+  --brand: #4f9a8f;
+  --brand-strong: #2f7469;
+  --brand-soft: #e2efec;
+
+  --ink: #14110e;
+  --ink-foreground: #f5f3f0;
+  --ink-muted: #c9c4bd;
+  --ink-pill: #2c261f;
+
+  --fab: #e8a56c;
+  --fab-foreground: #2b1a0c;
+
+  --chart-1: #357f74;
+  --chart-2: #e8a56c;
+  --chart-3: #2f7469;
+  --chart-4: #7a6a5a;
+  --chart-5: #a8a2b8;
+  --sidebar: #f9f9fb;
+  --sidebar-foreground: #1a1a1e;
+  --sidebar-primary: #357f74;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8e8ee;
+  --sidebar-accent-foreground: #1a1a1e;
+  --sidebar-border: #e0dfe6;
+  --sidebar-ring: #2f7469;
+}
+
+.dark {
+  --background: #14110e;
+  --foreground: #f5f3f0;
+  --card: #1f1b17;
+  --card-foreground: #f5f3f0;
+  --popover: #1f1b17;
+  --popover-foreground: #f5f3f0;
+  --primary: #6fb3a8;
+  --primary-foreground: #10201d;
+  --secondary: #2c261f;
+  --secondary-foreground: #f5f3f0;
+  --muted: #2c261f;
+  --muted-foreground: #c9c4bd;
+  --accent: #2c261f;
+  --accent-foreground: #f5f3f0;
+  --destructive: #ef7a70;
+  --destructive-foreground: #1a0b0a;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 18%);
+  --ring: #6fb3a8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  button,
+  [role='button'],
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* 刘海 / 底部横条安全区 */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
