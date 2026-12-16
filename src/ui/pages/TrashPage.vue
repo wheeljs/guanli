@@ -31,7 +31,6 @@ async function load(): Promise<void> {
 }
 
 onMounted(() => {
-  document.title = '回收站 · 观历'
   void load()
 })
 

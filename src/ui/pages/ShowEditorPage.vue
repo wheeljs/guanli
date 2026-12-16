@@ -64,6 +64,7 @@ const original = ref<Show | null>(null)
 const errors = ref<ShowFormErrors>({})
 const activeTab = ref<'info' | 'setlist'>('info')
 const form = reactive<ShowFormState>(createEmptyShowForm({ normalStatusId: '', currency: 'CNY' }))
+let loadSequence = 0
 
 async function loadNormalStatusId(): Promise<string> {
   const items = await services.dict.list('showStatus', { includeHidden: true })
@@ -71,6 +72,7 @@ async function loadNormalStatusId(): Promise<string> {
 }
 
 async function loadForm(): Promise<void> {
+  const sequence = ++loadSequence
   loading.value = true
   loadError.value = null
   errors.value = {}
@@ -80,9 +82,15 @@ async function loadForm(): Promise<void> {
       services.settings.get(),
       loadNormalStatusId(),
     ])
+    if (sequence !== loadSequence) {
+      return
+    }
     settings.value = loadedSettings
     if (showId.value) {
       const show = await services.shows.get(showId.value)
+      if (sequence !== loadSequence) {
+        return
+      }
       if (!show || show.deletedAt) {
         original.value = null
         loadError.value = '演出不存在或已移入回收站'
@@ -90,19 +98,21 @@ async function loadForm(): Promise<void> {
       }
       original.value = show
       Object.assign(form, showToForm(show))
-      document.title = '编辑演出 · 观历'
     } else {
       original.value = null
       Object.assign(
         form,
         createEmptyShowForm({ normalStatusId, currency: loadedSettings.currency }),
       )
-      document.title = '新建演出 · 观历'
     }
   } catch (err) {
-    loadError.value = errorMessage(err, '加载失败，请重试')
+    if (sequence === loadSequence) {
+      loadError.value = errorMessage(err, '加载失败，请重试')
+    }
   } finally {
-    loading.value = false
+    if (sequence === loadSequence) {
+      loading.value = false
+    }
   }
 }
 

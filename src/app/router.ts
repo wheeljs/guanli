@@ -14,7 +14,6 @@ export const router = createRouter({
       path: '/',
       name: 'show-list',
       component: () => import('@/ui/pages/ShowListPage.vue'),
-      meta: { title: '观历' },
     },
     {
       path: '/shows/new',

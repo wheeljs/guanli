@@ -47,7 +47,10 @@ interface FilterSection {
   options: ChipOption[]
 }
 
+let loadSequence = 0
+
 async function loadFacets(): Promise<void> {
+  const sequence = ++loadSequence
   loading.value = true
   try {
     const result = await services.queries.facets()
@@ -61,30 +64,42 @@ async function loadFacets(): Promise<void> {
       { name: 'theme', ids: result.themeIds },
       { name: 'artist', ids: result.artistIds },
     ]
+    const nextLabels: Record<string, string> = {}
     await Promise.all(
       dims.map(async ({ name, ids }) => {
         const resolved = await services.dict.resolveMany(name, ids)
         for (const id of ids) {
-          labels[`${name}:${id}`] = resolved[id]?.label ?? '已删除项'
+          nextLabels[`${name}:${id}`] = resolved[id]?.label ?? '已删除项'
         }
       }),
     )
+    if (sequence !== loadSequence) {
+      return
+    }
+    for (const key of Object.keys(labels)) {
+      delete labels[key]
+    }
+    Object.assign(labels, nextLabels)
     facets.value = result
   } catch {
-    facets.value = {
-      years: [],
-      statusIds: [],
-      typeIds: [],
-      channelIds: [],
-      cityIds: [],
-      venueIds: [],
-      tagIds: [],
-      themeIds: [],
-      artistIds: [],
-      hasMemorial: false,
+    if (sequence === loadSequence) {
+      facets.value = {
+        years: [],
+        statusIds: [],
+        typeIds: [],
+        channelIds: [],
+        cityIds: [],
+        venueIds: [],
+        tagIds: [],
+        themeIds: [],
+        artistIds: [],
+        hasMemorial: false,
+      }
     }
   } finally {
-    loading.value = false
+    if (sequence === loadSequence) {
+      loading.value = false
+    }
   }
 }
 
