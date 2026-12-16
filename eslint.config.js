@@ -13,7 +13,7 @@ const tsTypeCheckedRules = Object.assign(
 )
 
 export default defineConfig([
-  globalIgnores(['dist/**', 'dev-dist/**', 'coverage/**', 'node_modules/**']),
+  globalIgnores(['dist/**', 'dev-dist/**', 'coverage/**', 'node_modules/**', 'public/**']),
   {
     files: ['**/*.{js,mjs,ts,mts,vue}'],
     languageOptions: {

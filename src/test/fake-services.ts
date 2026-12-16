@@ -7,6 +7,7 @@ import type { ShowCardVM } from '@/data/ports/show'
 import type { SettingsRepository } from '@/data/ports/settings'
 import type { MediaRepository } from '@/data/ports/media'
 import type { CatalogExporter } from '@/data/ports/export'
+import type { SyncOutcome, SyncService, SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import type { Settings, Show } from '@/domain/types'
 import { defaultChipBar } from '@/domain/chips'
 import { defaultFilterCriteria, type Facets } from '@/domain/filter'
@@ -202,6 +203,72 @@ export function makeCard(
   }
 }
 
+export class FakeSyncService implements SyncService {
+  config: WebDavConfig | null
+  status: SyncStatus
+  syncOutcome: Partial<SyncOutcome>
+  testError: Error | null = null
+  syncError: Error | null = null
+  testCalls: (WebDavConfig | undefined)[] = []
+  saveCalls: (WebDavConfig | null)[] = []
+  syncCalls = 0
+
+  constructor(
+    options: {
+      config?: WebDavConfig
+      status?: Partial<SyncStatus>
+      syncOutcome?: Partial<SyncOutcome>
+    } = {},
+  ) {
+    this.config = options.config ? { ...options.config } : null
+    this.status = {
+      configured: Boolean(options.config && options.config.baseUrl.trim()),
+      lastSyncAt: null,
+      lastError: null,
+      deviceId: 'test-device',
+      ...options.status,
+    }
+    this.syncOutcome = options.syncOutcome ?? {}
+  }
+
+  getConfig(): Promise<WebDavConfig | null> {
+    return Promise.resolve(this.config ? { ...this.config } : null)
+  }
+
+  saveConfig(config: WebDavConfig | null): Promise<void> {
+    this.saveCalls.push(config)
+    this.config = config ? { ...config } : null
+    this.status = { ...this.status, configured: Boolean(config && config.baseUrl.trim()) }
+    return Promise.resolve()
+  }
+
+  getStatus(): Promise<SyncStatus> {
+    return Promise.resolve({ ...this.status })
+  }
+
+  testConnection(config?: WebDavConfig): Promise<void> {
+    this.testCalls.push(config)
+    if (this.testError) return Promise.reject(this.testError)
+    return Promise.resolve()
+  }
+
+  syncNow(): Promise<SyncOutcome> {
+    this.syncCalls += 1
+    if (this.syncError) {
+      this.status = { ...this.status, lastError: this.syncError.message }
+      return Promise.reject(this.syncError)
+    }
+    const outcome: SyncOutcome = {
+      lastSyncAt: '2026-12-16T10:00:00.000Z',
+      shows: 0,
+      blobsUploaded: 0,
+      ...this.syncOutcome,
+    }
+    this.status = { ...this.status, lastSyncAt: outcome.lastSyncAt, lastError: null }
+    return Promise.resolve(outcome)
+  }
+}
+
 export interface FakeServicesOptions {
   cards?: ShowCardVM[]
   trashCards?: ShowCardVM[]
@@ -209,11 +276,13 @@ export interface FakeServicesOptions {
   dict?: FakeDictService
   /** shows.listAll() 的返回（复用歌单 / 复用歌曲候选） */
   shows?: Show[]
+  sync?: FakeSyncService
 }
 
 export interface FakeServicesBag extends AppServices {
   dict: FakeDictService
   cards: ShowCardVM[]
+  sync: FakeSyncService
   listCardsQueries: ShowQuery[]
   updateCalls: { id: string; patch: Record<string, unknown> }[]
 }
@@ -221,6 +290,7 @@ export interface FakeServicesBag extends AppServices {
 export function createFakeServices(options: FakeServicesOptions = {}): FakeServicesBag {
   const dict = options.dict ?? new FakeDictService()
   const cards = options.cards ?? []
+  const sync = options.sync ?? new FakeSyncService()
   const trashCards = options.trashCards ?? []
   const allShows = options.shows ?? []
   let settings: Settings = createDefaultSettings(options.settings)
@@ -259,6 +329,7 @@ export function createFakeServices(options: FakeServicesOptions = {}): FakeServi
   const bag: FakeServicesBag = {
     dict,
     cards,
+    sync,
     listCardsQueries,
     updateCalls,
     queries,

@@ -40,7 +40,14 @@ export class LocalSettingsRepository implements SettingsRepository {
       ...patch,
       key: 'app',
     })
-    await this.db.settings.put(next)
+    await this.db.transaction('rw', this.db.settings, this.db.syncState, async () => {
+      await this.db.settings.put(next)
+      // 记录设置修改时间，供同步按 LWW 合并设置
+      await this.db.syncState.put({
+        key: 'settingsUpdatedAt',
+        value: new Date().toISOString(),
+      })
+    })
   }
 
   private normalize(settings: Settings): Settings {

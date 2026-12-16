@@ -29,6 +29,8 @@ export interface SyncManifest {
   media: Record<string, MediaMeta>
   /** 允许缺省字段，读取时用本地默认值补齐 */
   settings: Partial<ManifestSettings>
+  /** 设置最近一次修改时间（ISO）；缺省按最早处理，用于设置集合的 LWW 裁决 */
+  settingsUpdatedAt?: string
   /** id → purgedAt（彻底删除的墓碑），随同步传播并保留 */
   tombstones: Record<string, string>
 }
@@ -74,7 +76,7 @@ export function validateManifest(value: unknown): SyncManifest {
   if (typeof rawSettings.channelSuggestionDismissed === 'boolean') {
     settings.channelSuggestionDismissed = rawSettings.channelSuggestionDismissed
   }
-  return {
+  const manifest: SyncManifest = {
     schemaVersion: version,
     generatedBy: typeof value.generatedBy === 'string' ? value.generatedBy : '',
     generatedAt:
@@ -86,6 +88,10 @@ export function validateManifest(value: unknown): SyncManifest {
     settings,
     tombstones: (value.tombstones as Record<string, string> | undefined) ?? {},
   }
+  if (typeof value.settingsUpdatedAt === 'string' && value.settingsUpdatedAt) {
+    manifest.settingsUpdatedAt = value.settingsUpdatedAt
+  }
+  return manifest
 }
 
 /** 把 manifest.settings（可能只含部分字段）规范化为完整设置对象 */

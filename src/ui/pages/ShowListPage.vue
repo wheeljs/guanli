@@ -244,6 +244,12 @@ async function confirmDelete(): Promise<void> {
         </h1>
         <div class="flex items-center gap-1">
           <IconButton
+            icon="gear"
+            label="设置与同步"
+            variant="plain"
+            @click="void router.push('/settings')"
+          />
+          <IconButton
             icon="tags"
             label="快捷状态条配置"
             variant="plain"

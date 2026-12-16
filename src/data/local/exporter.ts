@@ -14,7 +14,7 @@ import type { Artist, EnumItem, MediaMeta, Show } from '@/domain/types'
 import type { AppDatabase, BlobRow } from './db'
 import { ensureBuiltinEnums } from './seed'
 import { createDefaultSettings, LocalSettingsRepository } from './settings-repository'
-import { getOrCreateDeviceId, getTombstones } from './sync-state'
+import { getOrCreateDeviceId, getSyncStateValue, getTombstones } from './sync-state'
 
 export interface LocalCatalogExporterOptions {
   now?: () => string
@@ -59,17 +59,27 @@ export class LocalCatalogExporter implements CatalogExporter {
   }
 
   async exportZip(): Promise<Blob> {
-    const [shows, artists, enums, mediaRows, settings, tombstones, blobs, deviceId] =
-      await Promise.all([
-        this.db.shows.toArray(),
-        this.db.artists.toArray(),
-        this.db.enums.toArray(),
-        this.db.media.toArray(),
-        new LocalSettingsRepository(this.db).get(),
-        getTombstones(this.db),
-        this.db.blobs.toArray(),
-        getOrCreateDeviceId(this.db),
-      ])
+    const [
+      shows,
+      artists,
+      enums,
+      mediaRows,
+      settings,
+      tombstones,
+      blobs,
+      deviceId,
+      settingsUpdatedAt,
+    ] = await Promise.all([
+      this.db.shows.toArray(),
+      this.db.artists.toArray(),
+      this.db.enums.toArray(),
+      this.db.media.toArray(),
+      new LocalSettingsRepository(this.db).get(),
+      getTombstones(this.db),
+      this.db.blobs.toArray(),
+      getOrCreateDeviceId(this.db),
+      getSyncStateValue<string>(this.db, 'settingsUpdatedAt'),
+    ])
 
     const manifest: SyncManifest = {
       schemaVersion: SCHEMA_VERSION,
@@ -81,6 +91,7 @@ export class LocalCatalogExporter implements CatalogExporter {
       media: indexByHash(mediaRows),
       settings: settingsToManifestSettings(settings),
       tombstones,
+      ...(typeof settingsUpdatedAt === 'string' && settingsUpdatedAt ? { settingsUpdatedAt } : {}),
     }
 
     const files: Zippable = {
@@ -178,6 +189,12 @@ export class LocalCatalogExporter implements CatalogExporter {
         await this.db.media.bulkPut(metaRows)
         await this.db.blobs.bulkPut(blobRows)
         await this.db.settings.put({ ...settings, key: 'app' })
+        if (manifest.settingsUpdatedAt) {
+          await this.db.syncState.put({
+            key: 'settingsUpdatedAt',
+            value: manifest.settingsUpdatedAt,
+          })
+        }
         for (const [id, purgedAt] of Object.entries(manifest.tombstones)) {
           await this.db.syncState.put({ key: `tombstone:${id}`, value: purgedAt })
         }
@@ -199,14 +216,16 @@ export class LocalCatalogExporter implements CatalogExporter {
     manifest: SyncManifest,
     blobs: readonly ImportedBlob[],
   ): Promise<ImportResult> {
-    const [shows, artists, enums, mediaRows, tombstones, deviceId] = await Promise.all([
-      this.db.shows.toArray(),
-      this.db.artists.toArray(),
-      this.db.enums.toArray(),
-      this.db.media.toArray(),
-      getTombstones(this.db),
-      getOrCreateDeviceId(this.db),
-    ])
+    const [shows, artists, enums, mediaRows, tombstones, deviceId, localSettingsUpdatedAt] =
+      await Promise.all([
+        this.db.shows.toArray(),
+        this.db.artists.toArray(),
+        this.db.enums.toArray(),
+        this.db.media.toArray(),
+        getTombstones(this.db),
+        getOrCreateDeviceId(this.db),
+        getSyncStateValue<string>(this.db, 'settingsUpdatedAt'),
+      ])
 
     const local: SnapshotCollections & { deviceId: string } = {
       shows: indexById<Show>(shows),
@@ -228,6 +247,12 @@ export class LocalCatalogExporter implements CatalogExporter {
 
     const blobByHash = new Map(blobs.map((blob) => [blob.hash, blob]))
     let importedBlobs = 0
+    const remoteSettingsAt = manifest.settingsUpdatedAt ?? ''
+    const adoptRemoteSettings =
+      Boolean(remoteSettingsAt) && remoteSettingsAt > (localSettingsUpdatedAt ?? '')
+    const remoteSettings = adoptRemoteSettings
+      ? manifestSettingsToSettings(manifest.settings, createDefaultSettings())
+      : null
 
     await this.db.transaction(
       'rw',
@@ -237,6 +262,7 @@ export class LocalCatalogExporter implements CatalogExporter {
         this.db.enums,
         this.db.media,
         this.db.blobs,
+        this.db.settings,
         this.db.syncState,
       ],
       async () => {
@@ -260,6 +286,11 @@ export class LocalCatalogExporter implements CatalogExporter {
           if (!existing || typeof existing.value !== 'string' || purgedAt > existing.value) {
             await this.db.syncState.put({ key: `tombstone:${id}`, value: purgedAt })
           }
+        }
+
+        if (remoteSettings && remoteSettingsAt) {
+          await this.db.settings.put({ ...remoteSettings, key: 'app' })
+          await this.db.syncState.put({ key: 'settingsUpdatedAt', value: remoteSettingsAt })
         }
 
         for (const hash of Object.keys(merged.media)) {

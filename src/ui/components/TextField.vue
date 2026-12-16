@@ -4,7 +4,7 @@ withDefaults(
     modelValue: string
     multiline?: boolean
     placeholder?: string
-    type?: 'text' | 'number'
+    type?: 'text' | 'number' | 'password'
     inputmode?: 'text' | 'numeric' | 'decimal'
     rows?: number
     maxlength?: number

@@ -41,6 +41,12 @@ export const router = createRouter({
       meta: { title: '回收站' },
     },
     {
+      path: '/settings',
+      name: 'settings',
+      component: () => import('@/ui/pages/SettingsPage.vue'),
+      meta: { title: '设置' },
+    },
+    {
       path: '/settings/fields',
       name: 'field-settings',
       component: () => import('@/ui/pages/FieldSettingsPage.vue'),

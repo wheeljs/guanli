@@ -7,6 +7,8 @@ export type ImageCompressor = (file: Blob, kind: MediaKind) => Promise<Compresse
 
 export interface LocalMediaRepositoryOptions {
   compress?: ImageCompressor
+  /** 本地缺失图片字节时按需从远端下载（同步懒下载）；返回是否成功 */
+  fetchMissingBlob?: (hash: string) => Promise<boolean>
 }
 
 /** 字节摘要转小写十六进制（内容寻址文件名） */
@@ -22,10 +24,12 @@ export async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
 export class LocalMediaRepository implements MediaRepository {
   private readonly db: AppDatabase
   private readonly compress: ImageCompressor
+  private readonly fetchMissingBlob?: (hash: string) => Promise<boolean>
 
   constructor(db: AppDatabase, options: LocalMediaRepositoryOptions = {}) {
     this.db = db
     this.compress = options.compress ?? compressImage
+    this.fetchMissingBlob = options.fetchMissingBlob
   }
 
   async save(file: Blob, kind: MediaKind): Promise<MediaRef> {
@@ -51,7 +55,17 @@ export class LocalMediaRepository implements MediaRepository {
   }
 
   async get(hash: string): Promise<Blob | undefined> {
-    const [row, meta] = await Promise.all([this.db.blobs.get(hash), this.db.media.get(hash)])
+    const meta = await this.db.media.get(hash)
+    let row = await this.db.blobs.get(hash)
+    if (!row && meta && this.fetchMissingBlob) {
+      // 同步后只有 manifest 元数据、图片字节按需懒下载
+      try {
+        await this.fetchMissingBlob(hash)
+      } catch {
+        // 下载失败按缺失处理，由 UI 显示占位
+      }
+      row = await this.db.blobs.get(hash)
+    }
     if (!row) return undefined
     return new Blob([row.data], { type: meta?.mime ?? 'application/octet-stream' })
   }

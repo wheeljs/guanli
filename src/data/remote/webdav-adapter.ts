@@ -1,0 +1,205 @@
+import { AppError, isAppError } from '@/data/ports/errors'
+import type { SyncAdapter, WebDavConfig } from '@/data/ports/sync'
+
+export interface WebDavAdapterOptions {
+  fetch?: typeof fetch
+}
+
+const MANIFEST_FILE = 'manifest.json'
+const BLOBS_DIR = 'blobs'
+
+/** 把字符串编码成 UTF-8 字节再转 base64（支持中文账号 / 应用密码） */
+function encodeBase64Utf8(value: string): string {
+  const bytes = new TextEncoder().encode(value)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  return copy.buffer
+}
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/+$/, '')
+}
+
+function trimSlashes(value: string): string {
+  return value.replace(/^\/+|\/+$/g, '')
+}
+
+/** 把 HTTP 状态码映射为统一的 AppError 文案（401/403 → auth、507 → quota 等） */
+function mapStatus(status: number, action: string): AppError {
+  if (status === 401 || status === 403) {
+    return new AppError('auth', 'WebDAV 认证失败，请检查账号与应用密码')
+  }
+  if (status === 412) {
+    return new AppError('precondition', '远端数据已被其他设备更新，需要重新合并')
+  }
+  if (status === 507) {
+    return new AppError('quota', 'WebDAV 空间不足，无法上传')
+  }
+  if (status === 404) {
+    return new AppError('notFound', `远端资源不存在（${action}）`)
+  }
+  return new AppError('network', `WebDAV 请求失败：${action}（HTTP ${status}）`)
+}
+
+type FetchLike = typeof fetch
+
+/**
+ * 标准 WebDAV 适配器（基于 fetch）：
+ * - 目录懒创建：首次写入时确保 basePath 与 blobs/ 存在（PROPFIND / MKCOL）
+ * - 条件写入：putManifest 携带 If-Match，412 由上层重试合并
+ * - 不绑定运行环境：浏览器直连受 CORS 限制，正式端可由 Capacitor 壳或开发代理转发
+ */
+export class WebDavAdapter implements SyncAdapter {
+  readonly capabilities = {
+    binary: true,
+    conditionalWrite: true,
+  } as const
+
+  private readonly fetchImpl: FetchLike
+  private readonly baseUrl: string
+  private readonly blobBaseUrl: string
+  private readonly authHeader: string
+  private baseReady: Promise<void> | null = null
+  private blobsDirReady: Promise<void> | null = null
+
+  constructor(config: WebDavConfig, options: WebDavAdapterOptions = {}) {
+    this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init))
+    const root = trimTrailingSlash(config.baseUrl.trim())
+    const path = trimSlashes(config.basePath.trim())
+    this.baseUrl = path ? `${root}/${path}` : root
+    this.blobBaseUrl = `${this.baseUrl}/${BLOBS_DIR}`
+    const token = encodeBase64Utf8(`${config.username}:${config.password}`)
+    this.authHeader = `Basic ${token}`
+  }
+
+  async testConnection(): Promise<void> {
+    // 确保同步目录可用（不存在时创建）；认证失败 / 网络异常会抛出 AppError
+    await this.ensureBase()
+    await this.request('PROPFIND', this.baseUrl, {
+      headers: { Depth: '0' },
+      expected: [200, 207],
+      action: '测试连接',
+    })
+  }
+
+  async getManifest(): Promise<{ bytes: Uint8Array; etag?: string } | null> {
+    const response = await this.send('GET', `${this.baseUrl}/${MANIFEST_FILE}`)
+    if (response.status === 404 || response.status === 410) return null
+    if (!response.ok) throw mapStatus(response.status, '读取 manifest')
+    const buffer = await response.arrayBuffer()
+    const etag = response.headers.get('ETag') ?? undefined
+    return { bytes: new Uint8Array(buffer), etag }
+  }
+
+  async putManifest(bytes: Uint8Array, ifMatch?: string): Promise<{ etag?: string }> {
+    await this.ensureBase()
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json; charset=utf-8',
+    }
+    if (ifMatch) headers['If-Match'] = ifMatch
+    const response = await this.send('PUT', `${this.baseUrl}/${MANIFEST_FILE}`, {
+      headers,
+      body: new Blob([toArrayBuffer(bytes)], { type: 'application/json' }),
+    })
+    if (!response.ok) throw mapStatus(response.status, '写入 manifest')
+    const etag = response.headers.get('ETag') ?? undefined
+    return { etag }
+  }
+
+  async blobExists(hash: string): Promise<boolean> {
+    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const response = await this.send('HEAD', url)
+    if (response.status === 200) return true
+    if (response.status === 404) return false
+    if (response.status === 405 || response.status === 501) {
+      // 部分服务不支持 HEAD，退化为 PROPFIND Depth: 0
+      const probe = await this.send('PROPFIND', url, { headers: { Depth: '0' } })
+      if (probe.ok || probe.status === 207) return true
+      if (probe.status === 404) return false
+      throw mapStatus(probe.status, '检查图片是否存在')
+    }
+    throw mapStatus(response.status, '检查图片是否存在')
+  }
+
+  async putBlob(hash: string, bytes: Uint8Array): Promise<void> {
+    await this.ensureBlobsDir()
+    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const response = await this.send('PUT', url, {
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob([toArrayBuffer(bytes)], { type: 'application/octet-stream' }),
+    })
+    if (!response.ok) throw mapStatus(response.status, '上传图片')
+  }
+
+  async getBlob(hash: string): Promise<Uint8Array> {
+    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const response = await this.send('GET', url)
+    if (!response.ok) throw mapStatus(response.status, '下载图片')
+    const buffer = await response.arrayBuffer()
+    return new Uint8Array(buffer)
+  }
+
+  /** 确保 basePath 存在：先 PROPFIND，404 时 MKCOL 创建 */
+  private ensureBase(): Promise<void> {
+    if (!this.baseReady) {
+      this.baseReady = (async () => {
+        const probe = await this.send('PROPFIND', this.baseUrl, { headers: { Depth: '0' } })
+        if (probe.ok || probe.status === 207) return
+        if (probe.status !== 404) throw mapStatus(probe.status, '检查同步目录')
+        const create = await this.send('MKCOL', this.baseUrl)
+        // 405 表示目录已存在（并发创建），视为成功
+        if (create.ok || create.status === 405) return
+        throw mapStatus(create.status, '创建同步目录')
+      })().catch((error: unknown) => {
+        this.baseReady = null
+        throw error
+      })
+    }
+    return this.baseReady
+  }
+
+  /** 确保 blobs/ 目录存在：MKCOL，201 创建成功 / 405 已存在均视为成功 */
+  private ensureBlobsDir(): Promise<void> {
+    if (!this.blobsDirReady) {
+      this.blobsDirReady = (async () => {
+        await this.ensureBase()
+        const create = await this.send('MKCOL', this.blobBaseUrl)
+        if (create.ok || create.status === 405) return
+        throw mapStatus(create.status, '创建图片目录')
+      })().catch((error: unknown) => {
+        this.blobsDirReady = null
+        throw error
+      })
+    }
+    return this.blobsDirReady
+  }
+
+  private async send(method: string, url: string, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', this.authHeader)
+    try {
+      return await this.fetchImpl(url, { method, ...init, headers })
+    } catch (error) {
+      if (isAppError(error)) throw error
+      throw new AppError('network', '网络异常：无法连接 WebDAV 服务', { cause: error })
+    }
+  }
+
+  private async request(
+    method: string,
+    url: string,
+    options: { headers?: Record<string, string>; expected: number[]; action: string },
+  ): Promise<Response> {
+    const response = await this.send(method, url, { headers: options.headers })
+    if (!options.expected.includes(response.status)) {
+      throw mapStatus(response.status, options.action)
+    }
+    return response
+  }
+}

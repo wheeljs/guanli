@@ -5,6 +5,7 @@ import type { CatalogExporter } from '@/data/ports/export'
 import type { MediaRepository } from '@/data/ports/media'
 import type { SettingsRepository } from '@/data/ports/settings'
 import type { ShowQueryService, ShowRepository } from '@/data/ports/show'
+import type { SyncService } from '@/data/ports/sync'
 
 /**
  * 数据层端口集合（由 data/ports 定义）。
@@ -17,6 +18,7 @@ export interface AppServices {
   media: MediaRepository
   settings: SettingsRepository
   exporter: CatalogExporter
+  sync: SyncService
 }
 
 export const servicesKey: InjectionKey<AppServices> = Symbol('app-services')

@@ -3,6 +3,7 @@ import type { CatalogExporter } from '@/data/ports/export'
 import type { MediaRepository } from '@/data/ports/media'
 import type { SettingsRepository } from '@/data/ports/settings'
 import type { ShowQueryService, ShowRepository } from '@/data/ports/show'
+import type { SyncAdapter, SyncService, WebDavConfig } from '@/data/ports/sync'
 import type { IdFactory } from '@/domain/ids'
 import { AppDatabase } from './db'
 import { LocalDictService } from './dict-service'
@@ -13,6 +14,7 @@ import { ensureBuiltinEnums } from './seed'
 import { LocalSettingsRepository } from './settings-repository'
 import { LocalShowQueryService } from './show-query-service'
 import { LocalShowRepository } from './show-repository'
+import { LocalSyncService } from './sync-service'
 
 export interface LocalDataLayer {
   db: AppDatabase
@@ -22,6 +24,7 @@ export interface LocalDataLayer {
   media: MediaRepository
   settings: SettingsRepository
   exporter: CatalogExporter
+  sync: SyncService
   close: () => void
 }
 
@@ -34,6 +37,11 @@ export interface CreateLocalDataLayerOptions {
   newId?: IdFactory
   compress?: ImageCompressor
   onDataChanged?: () => void | Promise<void>
+  /** 同步适配器工厂（测试注入内存适配器；默认 WebDavAdapter） */
+  syncAdapterFactory?: (config: WebDavConfig) => SyncAdapter
+  /** 本地写操作后防抖自动推送（应用入口开启；测试默认关闭） */
+  autoSync?: boolean
+  autoSyncDebounceMs?: number
 }
 
 /**
@@ -53,7 +61,18 @@ export async function createLocalDataLayer(
     newId: options.newId,
   })
   const queries = new LocalShowQueryService(db, dict, { now: options.now })
-  const media = new LocalMediaRepository(db, { compress: options.compress })
+  const localSync = new LocalSyncService(db, {
+    adapterFactory: options.syncAdapterFactory,
+    now: options.nowIso,
+    dict,
+    onDataChanged: options.onDataChanged,
+    autoSync: options.autoSync,
+    autoSyncDebounceMs: options.autoSyncDebounceMs,
+  })
+  const media = new LocalMediaRepository(db, {
+    compress: options.compress,
+    fetchMissingBlob: (hash) => localSync.downloadBlob(hash),
+  })
   const settings = new LocalSettingsRepository(db)
   const exporter = new LocalCatalogExporter(db, dict, {
     now: options.nowIso,
@@ -68,6 +87,10 @@ export async function createLocalDataLayer(
     media,
     settings,
     exporter,
-    close: () => db.close(),
+    sync: localSync,
+    close: () => {
+      localSync.dispose()
+      db.close()
+    },
   }
 }

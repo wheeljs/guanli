@@ -12,6 +12,7 @@ function createTestRouter() {
       { path: '/shows/new', component: { template: '<div />' } },
       { path: '/shows/:id', component: { template: '<div />' } },
       { path: '/trash', component: { template: '<div />' } },
+      { path: '/settings', component: { template: '<div />' } },
       { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
     ],
   })
@@ -82,5 +83,19 @@ describe('ShowListPage', () => {
     const wrapper = await mountListPage(services)
     await flushPromises()
     expect(wrapper.text()).toContain('还没有演出记录')
+  })
+
+  it('右上角设置入口跳转到设置页', async () => {
+    const services = createFakeServices()
+    const router = createTestRouter()
+    await router.push('/')
+    await router.isReady()
+    const wrapper = mount(ShowListPage, {
+      global: { plugins: [router, servicesPlugin(services)] },
+    })
+    await flushPromises()
+    await wrapper.get('button[aria-label="设置与同步"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/settings')
   })
 })

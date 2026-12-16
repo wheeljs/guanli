@@ -7,12 +7,30 @@ import './style.css'
 import App from './App.vue'
 
 async function bootstrap(): Promise<void> {
-  const layer = await createLocalDataLayer()
+  const layer = await createLocalDataLayer({ autoSync: true })
   const app = createApp(App)
   app.use(createPinia())
   app.use(router)
   installServices(app, layer)
   app.mount('#app')
+
+  // 回到前台 / 网络恢复时尝试同步（未配置数据源时静默跳过）
+  const trySync = (): void => {
+    void layer.sync.syncNow().catch(() => undefined)
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') trySync()
+  })
+  window.addEventListener('online', trySync)
+
+  // 生产环境注册 Service Worker（应用壳离线缓存）
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      void navigator.serviceWorker
+        .register(`${import.meta.env.BASE_URL}sw.js`)
+        .catch(() => undefined)
+    })
+  }
 }
 
 void bootstrap()
