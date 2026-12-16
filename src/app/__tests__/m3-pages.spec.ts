@@ -92,6 +92,7 @@ describe('M3 页面集成（真实本地数据层）', () => {
     expect(wrapper.get('h1').text()).toBe('李健「万物安生时」')
     expect(wrapper.text()).toContain('梅赛德斯-奔驰文化中心')
     expect(wrapper.text()).toContain('¥680.00 CNY')
+    expect(wrapper.text()).not.toContain('背景色')
     // 结束时间由时长自动派生
     expect(wrapper.text()).toContain('2026-12-20 22:00')
     expect(wrapper.text()).not.toContain('自动计算')

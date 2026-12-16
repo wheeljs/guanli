@@ -4,9 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useServices } from '@/app/providers'
 import AppIcon from '@/ui/components/AppIcon.vue'
 import ArtistPicker from '@/ui/components/ArtistPicker.vue'
-import ChipGroup from '@/ui/components/ChipGroup.vue'
-import type { ChipOption } from '@/ui/components/chip-option'
-import ColorField from '@/ui/components/ColorField.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
 import DateField from '@/ui/components/DateField.vue'
 import DetailRow from '@/ui/components/DetailRow.vue'
@@ -19,15 +16,14 @@ import StarRating from '@/ui/components/StarRating.vue'
 import TextField from '@/ui/components/TextField.vue'
 import TimeField from '@/ui/components/TimeField.vue'
 import { showToast } from '@/ui/composables/use-toast'
-import { BG_COLOR_PRESETS, BG_TEXT_PRESETS, DEFAULT_CARD_BG } from '@/domain/constants'
 import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
 import { formatMoney } from '@/domain/money'
 import { formatHalfStars } from '@/domain/rating'
-import type { CardBg, ISODate, Money, Settings } from '@/domain/types'
+import type { ISODate, Money, Settings } from '@/domain/types'
 import type { DictRefVM, ShowDetailVM, ShowPatch } from '@/data/ports/show'
 import { errorMessage } from '@/ui/lib/errors'
-import { cardSurfaceStyle, formatWallLabel, textOrDash } from '@/ui/lib/format'
+import { formatWallLabel, textOrDash } from '@/ui/lib/format'
 import { parseDurationText } from '@/ui/lib/show-form'
 
 const services = useServices()
@@ -47,14 +43,9 @@ const favoriteBusy = ref(false)
 const deleteOpen = ref(false)
 const deleting = ref(false)
 
-const EXCLUDED_DETAIL_FIELDS = new Set(['cover', 'title', 'calendarSync', 'cardStyle'])
+const EXCLUDED_DETAIL_FIELDS = new Set(['cover', 'title', 'calendarSync', 'cardStyle', 'bg'])
 const TEXT_KEYS = ['memorial', 'seat', 'weather', 'oneLiner', 'notes', 'feeling'] as const
 type TextKey = (typeof TEXT_KEYS)[number]
-
-const bgModeOptions: ChipOption[] = [
-  { value: 'gradient', label: '渐变' },
-  { value: 'solid', label: '纯色' },
-]
 
 const orderedFields = computed(() =>
   visibleFields(
@@ -342,63 +333,6 @@ function onEndTime(value: string): void {
     ? datePart(current.endAt)
     : datePart(current.endAtResolution?.at ?? null)
   void persist({ endAt: joinWallDateTime(date, value) })
-}
-
-function setBgMode(value: string | number): void {
-  const current = detail.value
-  if (!current) return
-  const bg = current.bg
-  if (value === 'solid') {
-    void persist({ bg: { ...bg, mode: 'solid', end: null } })
-    return
-  }
-  void persist({
-    bg: { ...bg, mode: 'gradient', end: bg.end ?? DEFAULT_CARD_BG.end ?? bg.start },
-  })
-}
-
-function setBgStart(hex: string): void {
-  const current = detail.value
-  if (!current) return
-  void persist({ bg: { ...current.bg, start: hex } })
-}
-
-function setBgEnd(hex: string): void {
-  const current = detail.value
-  if (!current) return
-  void persist({ bg: { ...current.bg, end: hex } })
-}
-
-function setBgText(hex: string): void {
-  const current = detail.value
-  if (!current) return
-  void persist({ bg: { ...current.bg, textColor: hex } })
-}
-
-function pickRandom(list: readonly string[]): string {
-  return list[Math.floor(Math.random() * list.length)] ?? '#000000'
-}
-
-function randomBg(): void {
-  const current = detail.value
-  if (!current) return
-  const bg = current.bg
-  void persist({
-    bg: {
-      ...bg,
-      start: pickRandom(BG_COLOR_PRESETS),
-      end: bg.mode === 'gradient' ? pickRandom(BG_COLOR_PRESETS) : null,
-      textColor: pickRandom(BG_TEXT_PRESETS),
-    },
-  })
-}
-
-function resetBg(): void {
-  void persist({ bg: { ...DEFAULT_CARD_BG } })
-}
-
-function swatchStyle(bg: CardBg): Record<string, string> {
-  return cardSurfaceStyle(bg)
 }
 </script>
 
@@ -946,74 +880,6 @@ function swatchStyle(bg: CardBg): Record<string, string> {
                 <span v-else class="whitespace-pre-wrap">{{
                   textOrDash(detail.feeling, '暂无数据')
                 }}</span>
-              </DetailRow>
-
-              <!-- 卡片背景色 -->
-              <DetailRow
-                v-else-if="key === 'bg'"
-                label="背景色"
-                :editing="editingKey === 'bg'"
-                @toggle="void toggleEdit('bg')"
-              >
-                <div v-if="editingKey === 'bg'" class="flex flex-col gap-3">
-                  <ChipGroup
-                    :model-value="detail.bg.mode"
-                    :options="bgModeOptions"
-                    group-label="背景模式"
-                    @update:model-value="setBgMode"
-                  />
-                  <ColorField
-                    :model-value="detail.bg.start"
-                    label="起始色"
-                    :presets="BG_COLOR_PRESETS"
-                    @update:model-value="setBgStart"
-                  />
-                  <ColorField
-                    v-if="detail.bg.mode === 'gradient'"
-                    :model-value="detail.bg.end ?? detail.bg.start"
-                    label="结束色"
-                    :presets="BG_COLOR_PRESETS"
-                    @update:model-value="setBgEnd"
-                  />
-                  <ColorField
-                    :model-value="detail.bg.textColor"
-                    label="字体色"
-                    :presets="BG_TEXT_PRESETS"
-                    @update:model-value="setBgText"
-                  />
-                  <div class="flex gap-2">
-                    <button
-                      type="button"
-                      class="min-h-10 rounded-xl bg-white/15 px-3 text-xs font-medium"
-                      @click="randomBg"
-                    >
-                      随机配色
-                    </button>
-                    <button
-                      type="button"
-                      class="min-h-10 rounded-xl bg-white/15 px-3 text-xs font-medium"
-                      @click="resetBg"
-                    >
-                      恢复默认
-                    </button>
-                  </div>
-                </div>
-                <div v-else class="flex items-center gap-5">
-                  <div class="flex flex-col items-center gap-1">
-                    <span
-                      class="size-7 rounded-full border border-white/20"
-                      :style="swatchStyle(detail.bg)"
-                    />
-                    <span class="text-[11px] text-ink-muted">渐变</span>
-                  </div>
-                  <div class="flex flex-col items-center gap-1">
-                    <span
-                      class="size-7 rounded-full border border-white/20"
-                      :style="{ backgroundColor: detail.bg.textColor }"
-                    />
-                    <span class="text-[11px] text-ink-muted">字体色</span>
-                  </div>
-                </div>
               </DetailRow>
 
               <!-- 场馆座位图 -->
