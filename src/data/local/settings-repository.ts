@@ -12,7 +12,6 @@ export function createDefaultSettings(): Settings {
     chipBar: defaultChipBar(),
     showFieldConfig: defaultFieldConfig(),
     showMemorialBadge: true,
-    channelSuggestionDismissed: false,
   }
 }
 

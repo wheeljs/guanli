@@ -18,7 +18,6 @@ describe('LocalSettingsRepository', () => {
     expect(settings.key).toBe('app')
     expect(settings.currency).toBe('CNY')
     expect(settings.showMemorialBadge).toBe(true)
-    expect(settings.channelSuggestionDismissed).toBe(false)
     expect(settings.chipBar.map((chip) => chip.key)).toEqual([
       'all',
       'past',
@@ -36,7 +35,6 @@ describe('LocalSettingsRepository', () => {
     await layer.settings.patch({
       currency: 'USD',
       showMemorialBadge: false,
-      channelSuggestionDismissed: true,
       chipBar: [
         { key: 'all', kind: 'all', statusEnumId: null, visible: false, order: 0 },
         { key: 'status:s1', kind: 'status', statusEnumId: 's1', visible: true, order: 1 },
@@ -49,7 +47,6 @@ describe('LocalSettingsRepository', () => {
     const settings = await layer.settings.get()
     expect(settings.currency).toBe('USD')
     expect(settings.showMemorialBadge).toBe(false)
-    expect(settings.channelSuggestionDismissed).toBe(true)
     expect(settings.chipBar).toHaveLength(6)
     expect(settings.chipBar.find((chip) => chip.key === 'all')?.visible).toBe(false)
     expect(settings.chipBar.find((chip) => chip.key === 'status:s1')?.kind).toBe('status')

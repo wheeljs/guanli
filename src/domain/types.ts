@@ -170,7 +170,6 @@ export interface Settings {
   showFieldConfig: ShowFieldSetting[]
   /** 列表是否展示纪念场次标识（展示开关，不改数据） */
   showMemorialBadge: boolean
-  channelSuggestionDismissed: boolean
 }
 
 /** 状态枚举内置语义码 */

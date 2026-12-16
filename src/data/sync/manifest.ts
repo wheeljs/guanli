@@ -73,9 +73,6 @@ export function validateManifest(value: unknown): SyncManifest {
   if (typeof rawSettings.showMemorialBadge === 'boolean') {
     settings.showMemorialBadge = rawSettings.showMemorialBadge
   }
-  if (typeof rawSettings.channelSuggestionDismissed === 'boolean') {
-    settings.channelSuggestionDismissed = rawSettings.channelSuggestionDismissed
-  }
   const manifest: SyncManifest = {
     schemaVersion: version,
     generatedBy: typeof value.generatedBy === 'string' ? value.generatedBy : '',
@@ -105,8 +102,6 @@ export function manifestSettingsToSettings(
     chipBar: value.chipBar ?? defaults.chipBar,
     showFieldConfig: value.showFieldConfig ?? defaults.showFieldConfig,
     showMemorialBadge: value.showMemorialBadge ?? defaults.showMemorialBadge,
-    channelSuggestionDismissed:
-      value.channelSuggestionDismissed ?? defaults.channelSuggestionDismissed,
   }
 }
 

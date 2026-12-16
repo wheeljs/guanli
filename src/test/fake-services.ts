@@ -21,7 +21,6 @@ export function createDefaultSettings(overrides: Partial<Omit<Settings, 'key'>> 
     chipBar: defaultChipBar(),
     showFieldConfig: defaultFieldConfig(),
     showMemorialBadge: true,
-    channelSuggestionDismissed: false,
     ...overrides,
   }
 }

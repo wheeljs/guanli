@@ -24,7 +24,6 @@ import { showToast } from '@/ui/composables/use-toast'
 import {
   BG_COLOR_PRESETS,
   BG_TEXT_PRESETS,
-  CHANNEL_SUGGESTION,
   DEFAULT_CARD_BG,
   DEFAULT_STATUS_CODE,
 } from '@/domain/constants'
@@ -80,12 +79,6 @@ const fieldConfig = computed(() =>
 const orderedFields = computed(() => visibleFields(fieldConfig.value))
 const parsedDuration = computed(() => parseDurationText(form.durationText))
 const durationError = computed(() => parsedDuration.value.error)
-const showChannelSuggestion = computed(
-  () =>
-    settings.value !== null &&
-    !settings.value.channelSuggestionDismissed &&
-    form.channelId === null,
-)
 const bgPreviewStyle = computed(() => cardSurfaceStyle(form.bg))
 
 function fieldId(key: string): string {
@@ -209,24 +202,6 @@ function resetBg(): void {
 
 function onCalendarSyncToggle(): void {
   showToast('该功能敬请期待')
-}
-
-async function adoptChannelSuggestion(): Promise<void> {
-  try {
-    const [item] = await services.dict.ensure('channel', [CHANNEL_SUGGESTION])
-    if (item) form.channelId = item.id
-  } catch (err) {
-    showToast(errorMessage(err, '操作失败'), 'error')
-  }
-}
-
-async function dismissChannelSuggestion(): Promise<void> {
-  try {
-    await services.settings.patch({ channelSuggestionDismissed: true })
-    if (settings.value) settings.value = { ...settings.value, channelSuggestionDismissed: true }
-  } catch {
-    // 忽略忽略操作的失败
-  }
 }
 
 async function duplicate(): Promise<void> {
@@ -696,37 +671,13 @@ async function save(): Promise<void> {
                 class="rounded-2xl bg-surface p-4"
               >
                 <FormField label="购买渠道">
-                  <div class="flex flex-col gap-2">
-                    <EnumPicker
-                      name="channel"
-                      :model-value="form.channelId ? [form.channelId] : []"
-                      aria-label="购买渠道"
-                      placeholder="选择或输入购买渠道"
-                      @update:model-value="(ids) => (form.channelId = ids[0] ?? null)"
-                    />
-                    <div
-                      v-if="showChannelSuggestion"
-                      class="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900"
-                    >
-                      <span>建议渠道：{{ CHANNEL_SUGGESTION }}</span>
-                      <span class="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          class="min-h-9 rounded-lg px-2 font-medium text-primary active:bg-brand-soft"
-                          @click="void adoptChannelSuggestion()"
-                        >
-                          采用
-                        </button>
-                        <button
-                          type="button"
-                          class="min-h-9 rounded-lg px-2 text-muted-foreground active:bg-black/5"
-                          @click="void dismissChannelSuggestion()"
-                        >
-                          忽略
-                        </button>
-                      </span>
-                    </div>
-                  </div>
+                  <EnumPicker
+                    name="channel"
+                    :model-value="form.channelId ? [form.channelId] : []"
+                    aria-label="购买渠道"
+                    placeholder="选择或输入购买渠道"
+                    @update:model-value="(ids) => (form.channelId = ids[0] ?? null)"
+                  />
                 </FormField>
               </div>
 

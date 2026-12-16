@@ -107,7 +107,6 @@ async function buildSource(): Promise<SourceData> {
   await layer.settings.patch({
     currency: 'JPY',
     showMemorialBadge: false,
-    channelSuggestionDismissed: true,
   })
 
   return {
@@ -173,7 +172,6 @@ describe('CatalogExporter：ZIP 导出与 replace 导入', () => {
     const settings = await target.settings.get()
     expect(settings.currency).toBe('JPY')
     expect(settings.showMemorialBadge).toBe(false)
-    expect(settings.channelSuggestionDismissed).toBe(true)
     expect(settings.chipBar).toHaveLength(5)
 
     const tombstones = await getTombstones(target.db)

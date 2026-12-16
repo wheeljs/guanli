@@ -49,14 +49,12 @@ describe('validateManifest', () => {
       settings: {
         currency: 'USD',
         showMemorialBadge: false,
-        channelSuggestionDismissed: 'yes',
         chipBar: [{ key: 'all' }],
         showFieldConfig: 'bad',
       },
     })
     expect(manifest.settings.currency).toBe('USD')
     expect(manifest.settings.showMemorialBadge).toBe(false)
-    expect(manifest.settings.channelSuggestionDismissed).toBeUndefined()
     expect(manifest.settings.chipBar).toEqual([{ key: 'all' }])
     expect(manifest.settings.showFieldConfig).toBeUndefined()
 

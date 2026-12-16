@@ -40,9 +40,6 @@ export const BUILTIN_CHANNELS: readonly string[] = [
   'Ticketmaster',
 ]
 
-/** 购票渠道空值时的建议提示 */
-export const CHANNEL_SUGGESTION = '大麦'
-
 export interface EnumSeed {
   field: EnumField
   label: string
