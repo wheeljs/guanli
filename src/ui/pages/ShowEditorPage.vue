@@ -30,7 +30,6 @@ import {
 } from '@/domain/constants'
 import { splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
-import { deriveDurationMin, resolveEndAt } from '@/domain/stage'
 import type { ISODate, Settings, Show } from '@/domain/types'
 import { errorMessage } from '@/ui/lib/errors'
 import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
@@ -81,27 +80,6 @@ const fieldConfig = computed(() =>
 const orderedFields = computed(() => visibleFields(fieldConfig.value))
 const parsedDuration = computed(() => parseDurationText(form.durationText))
 const durationError = computed(() => parsedDuration.value.error)
-const derivedEnd = computed(() =>
-  resolveEndAt({
-    startAt: form.startAt,
-    endAt: form.endAt,
-    durationMin: parsedDuration.value.value,
-  }),
-)
-const endAtHint = computed(() => {
-  const resolution = derivedEnd.value
-  if (resolution?.derived) {
-    return `自动计算：${formatWallLabel(resolution.at, '')}（由演出时间 + 时长推出，不写回结束时间）`
-  }
-  return null
-})
-const durationHint = computed(() => {
-  if (!form.durationText.trim()) {
-    const derived = form.endAt ? deriveDurationMin(form.startAt, form.endAt) : null
-    if (derived !== null) return `根据演出时间与结束时间约 ${derived} 分钟`
-  }
-  return '正整数，单位分钟'
-})
 const showChannelSuggestion = computed(
   () =>
     settings.value !== null &&
@@ -397,7 +375,7 @@ async function save(): Promise<void> {
             <template v-for="key in orderedFields" :key="key">
               <!-- 封面图 -->
               <div v-if="key === 'cover'" :id="fieldId('cover')" class="rounded-2xl bg-surface p-4">
-                <FormField label="封面图" hint="每场 1 张，长边压缩至 1600px 后存入本地媒体库">
+                <FormField label="封面图">
                   <ImageField v-model="form.cover" kind="cover" label="封面图" />
                 </FormField>
               </div>
@@ -430,7 +408,7 @@ async function save(): Promise<void> {
                 :id="fieldId('artists')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="艺人" hint="可搜索、新建；在管理弹层中可添加备注与成员">
+                <FormField label="艺人">
                   <ArtistPicker
                     v-model="form.artistIds"
                     multiple
@@ -446,7 +424,7 @@ async function save(): Promise<void> {
                 :id="fieldId('guests')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="嘉宾" hint="与艺人共用同一份艺人数据">
+                <FormField label="嘉宾">
                   <ArtistPicker
                     v-model="form.guestIds"
                     multiple
@@ -479,7 +457,7 @@ async function save(): Promise<void> {
                 :id="fieldId('saleStartAt')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="开售时间" hint="整项可留空；日期与时间分别唤起系统原生控件">
+                <FormField label="开售时间">
                   <div class="flex flex-wrap gap-2">
                     <DateField
                       :model-value="datePart(form.saleStartAt)"
@@ -537,12 +515,7 @@ async function save(): Promise<void> {
                 :id="fieldId('endAt')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField
-                  label="结束时间"
-                  :for-id="inputId('endAt-date')"
-                  :error="errors.endAt"
-                  :hint="endAtHint ?? '留空且填写了演出时间与时长时会自动计算，不写回结束时间'"
-                >
+                <FormField label="结束时间" :for-id="inputId('endAt-date')" :error="errors.endAt">
                   <div class="flex flex-wrap gap-2">
                     <DateField
                       :id="inputId('endAt-date')"
@@ -573,7 +546,6 @@ async function save(): Promise<void> {
                   label="时长（分钟）"
                   :for-id="inputId('durationMin')"
                   :error="errors.durationMin ?? durationError ?? undefined"
-                  :hint="durationHint"
                 >
                   <div class="flex items-center gap-2">
                     <TextField
@@ -667,7 +639,7 @@ async function save(): Promise<void> {
                 :id="fieldId('status')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="演出状态" hint="时间信息缺失时用于判断已开演 / 待开演 / 未开售">
+                <FormField label="演出状态">
                   <EnumPicker
                     name="showStatus"
                     :model-value="form.statusId ? [form.statusId] : []"
@@ -705,7 +677,7 @@ async function save(): Promise<void> {
                 :id="fieldId('tags')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="标签" hint="可多选；输入新标签后点击“新建”自动加入字典">
+                <FormField label="标签">
                   <EnumPicker
                     name="tag"
                     :model-value="form.tagIds"
@@ -810,7 +782,7 @@ async function save(): Promise<void> {
                 :id="fieldId('rating')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="评分" :error="errors.rating" hint="0–5 星，0.5 星步进">
+                <FormField label="评分" :error="errors.rating">
                   <StarRating v-model="form.ratingHalfStars" aria-label="评分" />
                 </FormField>
               </div>
@@ -978,7 +950,7 @@ async function save(): Promise<void> {
                 :id="fieldId('seatMap')"
                 class="rounded-2xl bg-surface p-4"
               >
-                <FormField label="场馆座位图" hint="每场 1 张，长边压缩至 2048px 后存入本地媒体库">
+                <FormField label="场馆座位图">
                   <ImageField v-model="form.seatMap" kind="seatMap" label="场馆座位图" />
                 </FormField>
               </div>

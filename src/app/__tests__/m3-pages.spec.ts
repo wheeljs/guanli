@@ -158,6 +158,9 @@ describe('M3 页面集成（真实本地数据层）', () => {
     expect(wrapper.text()).toContain('同步到系统日历')
     expect(wrapper.text()).toContain('自定义纪念场次')
     expect(wrapper.text()).toContain('场馆座位图')
+    expect(wrapper.text()).not.toContain('长边压缩至')
+    expect(wrapper.text()).not.toContain('系统原生控件')
+    expect(wrapper.text()).not.toContain('不写回结束时间')
     expect(wrapper.text()).toContain('建议渠道：大麦')
 
     await wrapper.get('form').trigger('submit')
