@@ -94,7 +94,7 @@ describe('M3 页面集成（真实本地数据层）', () => {
     expect(wrapper.text()).toContain('¥680.00 CNY')
     // 结束时间由时长自动派生
     expect(wrapper.text()).toContain('2026-12-20 22:00')
-    expect(wrapper.text()).toContain('（自动计算）')
+    expect(wrapper.text()).not.toContain('自动计算')
 
     // 切换到演出歌单页签
     await wrapper.get('#tab-setlist').trigger('click')
@@ -131,6 +131,14 @@ describe('M3 页面集成（真实本地数据层）', () => {
     const titleInput = wrapper.get('input#input-title')
     expect((titleInput.element as HTMLInputElement).value).toBe('李健「万物安生时」')
     expect(wrapper.find('input[type="date"]').exists()).toBe(true)
+
+    // 结束时间由演出时间 + 时长直接填入输入框
+    const endDate = wrapper.get('#input-endAt-date')
+    const endTime = wrapper.findAll('input[type="time"]').at(-1)
+    expect((endDate.element as HTMLInputElement).value).toBe('2026-12-20')
+    expect((endTime?.element as HTMLInputElement | undefined)?.value).toBe('22:00')
+    await wrapper.get('#input-durationMin').setValue('120')
+    expect((endTime?.element as HTMLInputElement | undefined)?.value).toBe('21:30')
 
     await titleInput.setValue('改名后的演出')
     await wrapper.get('form').trigger('submit')

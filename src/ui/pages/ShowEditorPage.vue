@@ -27,8 +27,9 @@ import {
   DEFAULT_CARD_BG,
   DEFAULT_STATUS_CODE,
 } from '@/domain/constants'
-import { splitWallDateTime } from '@/domain/datetime'
+import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
+import { resolveEndAt } from '@/domain/stage'
 import type { ISODate, Settings, Show } from '@/domain/types'
 import { errorMessage } from '@/ui/lib/errors'
 import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
@@ -79,6 +80,18 @@ const fieldConfig = computed(() =>
 const orderedFields = computed(() => visibleFields(fieldConfig.value))
 const parsedDuration = computed(() => parseDurationText(form.durationText))
 const durationError = computed(() => parsedDuration.value.error)
+const derivedEnd = computed(() =>
+  resolveEndAt({
+    startAt: form.startAt,
+    endAt: form.endAt,
+    durationMin: parsedDuration.value.value,
+  }),
+)
+const endAtDisplay = computed<ISODate | null>(() => {
+  if (form.endAt) return form.endAt
+  const resolution = derivedEnd.value
+  return resolution?.derived ? resolution.at : null
+})
 const bgPreviewStyle = computed(() => cardSurfaceStyle(form.bg))
 
 function fieldId(key: string): string {
@@ -98,10 +111,18 @@ function timePart(value: ISODate | null): string {
 }
 
 function onDatePart(field: 'saleStartAt' | 'startAt' | 'endAt', date: string): void {
+  if (field === 'endAt') {
+    form.endAt = joinWallDateTime(date, timePart(endAtDisplay.value))
+    return
+  }
   form[field] = setDateTimePart(form[field], 'date', date)
 }
 
 function onTimePart(field: 'saleStartAt' | 'startAt' | 'endAt', time: string): void {
+  if (field === 'endAt') {
+    form.endAt = joinWallDateTime(datePart(endAtDisplay.value), time)
+    return
+  }
   form[field] = setDateTimePart(form[field], 'time', time)
 }
 
@@ -494,16 +515,16 @@ async function save(): Promise<void> {
                   <div class="flex flex-wrap gap-2">
                     <DateField
                       :id="inputId('endAt-date')"
-                      :model-value="datePart(form.endAt)"
+                      :model-value="datePart(endAtDisplay)"
                       aria-label="结束日期（可留空）"
-                      allow-clear
+                      :allow-clear="form.endAt !== null"
                       clear-label="清除结束日期"
                       @update:model-value="(value) => onDatePart('endAt', value)"
                     />
                     <TimeField
-                      :model-value="timePart(form.endAt)"
+                      :model-value="timePart(endAtDisplay)"
                       aria-label="结束时间（可留空）"
-                      allow-clear
+                      :allow-clear="form.endAt !== null"
                       clear-label="清除结束时间"
                       @update:model-value="(value) => onTimePart('endAt', value)"
                     />

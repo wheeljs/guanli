@@ -638,26 +638,21 @@ function swatchStyle(bg: CardBg): Record<string, string> {
               >
                 <div v-if="editingKey === 'endAt'" class="flex flex-wrap gap-2">
                   <DateField
-                    :model-value="datePart(detail.endAt)"
+                    :model-value="datePart(detail.endAt ?? detail.endAtResolution?.at ?? null)"
                     aria-label="结束日期（可留空）"
                     allow-clear
                     clear-label="清除结束日期"
                     @update:model-value="onEndDate"
                   />
                   <TimeField
-                    :model-value="timePart(detail.endAt)"
+                    :model-value="timePart(detail.endAt ?? detail.endAtResolution?.at ?? null)"
                     aria-label="结束时间（可留空）"
                     allow-clear
                     clear-label="清除结束时间"
                     @update:model-value="onEndTime"
                   />
                 </div>
-                <span v-else>
-                  {{ formatWallLabel(detail.endAtResolution?.at ?? null, '—') }}
-                  <span v-if="detail.endAtResolution?.derived" class="ml-1 text-xs text-ink-muted">
-                    （自动计算）
-                  </span>
-                </span>
+                <span v-else>{{ formatWallLabel(detail.endAtResolution?.at ?? null, '—') }}</span>
               </DetailRow>
 
               <!-- 时长 -->
