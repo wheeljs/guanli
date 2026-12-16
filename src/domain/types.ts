@@ -65,6 +65,15 @@ export interface MediaRef {
   hash: string
 }
 
+export interface MediaMeta {
+  hash: string
+  mime: string
+  bytes: number
+  width: number
+  height: number
+  createdAt: string
+}
+
 export interface Chapter {
   id: string
   title: string

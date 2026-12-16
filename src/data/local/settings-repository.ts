@@ -1,0 +1,55 @@
+import type { SettingsPatch, SettingsRepository } from '@/data/ports/settings'
+import { defaultChipBar, normalizeChipBar } from '@/domain/chips'
+import { defaultFieldConfig, normalizeFieldConfig } from '@/domain/fields'
+import { DEFAULT_CURRENCY } from '@/domain/money'
+import type { Settings } from '@/domain/types'
+import type { AppDatabase } from './db'
+
+export function createDefaultSettings(): Settings {
+  return {
+    key: 'app',
+    currency: DEFAULT_CURRENCY,
+    chipBar: defaultChipBar(),
+    showFieldConfig: defaultFieldConfig(),
+    showMemorialBadge: true,
+    channelSuggestionDismissed: false,
+  }
+}
+
+export class LocalSettingsRepository implements SettingsRepository {
+  private readonly db: AppDatabase
+
+  constructor(db: AppDatabase) {
+    this.db = db
+  }
+
+  async get(): Promise<Settings> {
+    const stored = await this.db.settings.get('app')
+    if (!stored) {
+      const defaults = createDefaultSettings()
+      await this.db.settings.put(defaults)
+      return defaults
+    }
+    return this.normalize(stored)
+  }
+
+  async patch(patch: SettingsPatch): Promise<void> {
+    const current = await this.get()
+    const next: Settings = this.normalize({
+      ...current,
+      ...patch,
+      key: 'app',
+    })
+    await this.db.settings.put(next)
+  }
+
+  private normalize(settings: Settings): Settings {
+    return {
+      ...createDefaultSettings(),
+      ...settings,
+      key: 'app',
+      chipBar: normalizeChipBar(settings.chipBar ?? []),
+      showFieldConfig: normalizeFieldConfig(settings.showFieldConfig ?? []),
+    }
+  }
+}

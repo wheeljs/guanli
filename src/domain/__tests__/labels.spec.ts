@@ -16,6 +16,9 @@ describe('labels', () => {
     expect(normalizeLabel('Live   House')).toBe('Live House')
     expect(normalizeLabel('\t演唱会\n')).toBe('演唱会')
     expect(normalizeLabel('   ')).toBe('')
+    // 中文全角标点保留原样，仅统一全角字母数字与空白
+    expect(normalizeLabel('李健（歌手）')).toBe('李健（歌手）')
+    expect(normalizeLabel('大麦　票务')).toBe('大麦 票务')
   })
 
   it('长度校验：非空且不超过上限', () => {
