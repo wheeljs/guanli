@@ -61,20 +61,6 @@ pnpm cap:open:ios      # 用 Xcode 打开（需 macOS）
 - **图标与启动图**：由 `assets/logo.svg` 通过 `@capacitor/assets` 生成；修改源文件后重新运行 `pnpm exec capacitor-assets generate --android --ios --iconBackgroundColor '#1677ff' --iconBackgroundColorDark '#1677ff' --splashBackgroundColor '#1677ff' --splashBackgroundColorDark '#1677ff'`。
 - **构建环境**：当前开发机未安装 JDK / Android SDK，因此尚未实际编译 APK；Android 需 Android Studio（JDK 21 + Android SDK 36），iOS 需 macOS + Xcode（Swift Package Manager 会从 `node_modules` 解析插件，先在 Mac 上执行 `pnpm install`）。生成的 Web 资源、`capacitor.config.json`、`capacitor.plugins.json` 等已在平台 `.gitignore` 中忽略。
 
-### 页面资源热更新（OTA）
-
-原生壳集成了 `@capgo/capacitor-updater`（自托管、手动模式 `autoUpdate: false`），只替换 WebView 里的 HTML/JS/CSS/图片资源，不下发原生代码；原生改动仍需重新打包安装。
-
-```bash
-pnpm ota:pack   # 构建并生成 ota/latest.json + ota/guanli-web-<version>.zip
-```
-
-- 把 `ota/` 下的 zip 与 `latest.json` 上传到同一个 HTTPS 目录（Cloudflare R2/Pages、对象存储、静态服务器等），在 App「设置 → 页面资源更新」填写 `latest.json` 的完整地址；也可以用 `.env.example` 里的 `VITE_OTA_MANIFEST_URL` 作为构建期默认值。
-- 流程：原生入口最先调用 `CapacitorUpdater.notifyAppReady()`；App 启动/回前台自动检查清单，发现更高版本后下载并 `next()` 排队，下次后台/冷启动生效；设置页可手动「检查新版本 → 获取并重启」立即切换。
-- 安全与回滚：只接受 HTTPS；清单必须带资源包 `checksum`（SHA-256 十六进制，由打包脚本生成并由原生端校验）；新 bundle 超过 `appReadyTimeout`（10 秒）未上报就绪会自动回滚到内置或上一个可用版本；`resetWhenUpdate: true` 会在原生 App 升级后清理旧 bundle；统计上报已关闭（`statsUrl: ''`）。
-- 版本号比较使用数字点分（例如默认时间戳 `2026.12.17.201715` 或自定义 `OTA_VERSION=1.0.2`）；可在清单里填写 `minNativeVersion` 限制最低原生壳版本。打包脚本支持环境变量 `OTA_VERSION`、`OTA_NOTES`、`OTA_MIN_NATIVE_VERSION`、`OTA_OUT_DIR`。
-- 说明：已经安装过的旧原生壳不包含更新插件，需要重新安装一次带插件的新壳后才能接收后续 OTA；设置页填写的清单地址保存在本机，请只指向可信的 HTTPS 地址。
-
 ## 验收与已知限制
 
 ### 手动验收清单（真机 / 浏览器）

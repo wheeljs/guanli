@@ -20,9 +20,6 @@ importers:
       '@capacitor/ios':
         specifier: ^8.7.1
         version: 8.7.1(@capacitor/core@8.7.1)
-      '@capgo/capacitor-updater':
-        specifier: ^8.54.6
-        version: 8.54.6(@capacitor/core@8.7.1)
       '@fortawesome/fontawesome-svg-core':
         specifier: ^7.3.1
         version: 7.3.1
@@ -220,11 +217,6 @@ packages:
     resolution: {integrity: sha512-FQD0pshjQnU9KsysiGEdn9hkllna41SPTMCiX3Dj/9fN7mqOzPz+eJiQuukej/7mfJQAGVgMa9QDTfWlnhZ85w==}
     peerDependencies:
       '@capacitor/core': ^8.7.0
-
-  '@capgo/capacitor-updater@8.54.6':
-    resolution: {integrity: sha512-t2J3f1aJfigQe5aU2U9ozsEuyRiQ51Z6htY6p7XLk5VWgkeXtg/A56xZMpD6LKfog5/qjtC/S+k1Pg7s/1ncNg==}
-    peerDependencies:
-      '@capacitor/core': ^8.0.0
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -2680,10 +2672,6 @@ snapshots:
       tslib: 2.9.1
 
   '@capacitor/ios@8.7.1(@capacitor/core@8.7.1)':
-    dependencies:
-      '@capacitor/core': 8.7.1
-
-  '@capgo/capacitor-updater@8.54.6(@capacitor/core@8.7.1)':
     dependencies:
       '@capacitor/core': 8.7.1
 

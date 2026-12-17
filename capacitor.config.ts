@@ -12,18 +12,6 @@ const config: CapacitorConfig = {
       insetsHandling: 'css',
       initialViewportFitValueHint: 'cover',
     },
-    CapacitorUpdater: {
-      autoUpdate: false,
-      resetWhenUpdate: true,
-      appReadyTimeout: 10000,
-      responseTimeout: 60,
-      httpsOnly: true,
-      statsUrl: '',
-      allowModifyUrl: false,
-      builtinMinimum: false,
-      autoDeleteFailed: true,
-      autoDeletePrevious: true,
-    },
   },
 }
 
