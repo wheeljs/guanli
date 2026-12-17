@@ -29,6 +29,18 @@ async function mountListPage(services: ReturnType<typeof createFakeServices>) {
   })
 }
 
+async function chooseView(
+  wrapper: Awaited<ReturnType<typeof mountListPage>>,
+  label: string,
+): Promise<void> {
+  await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+  await flushPromises()
+  await wrapper
+    .get(`[role="group"][aria-label="切换视图"] button[aria-label="${label}"]`)
+    .trigger('click')
+  await flushPromises()
+}
+
 afterEach(() => {
   document.body.innerHTML = ''
   localStorage.clear()
@@ -116,7 +128,7 @@ describe('ShowListPage', () => {
     expect(router.currentRoute.value.path).toBe('/settings')
   })
 
-  it('视图切换按顺序轮换、提示视图名称并持久化', async () => {
+  it('视图切换通过下拉菜单选择、提示视图名称并持久化', async () => {
     const services = createFakeServices({
       cards: [makeCard({ id: 'past-1', title: '去年那场', stage: 'past' })],
     })
@@ -124,20 +136,44 @@ describe('ShowListPage', () => {
     await flushPromises()
     expect(wrapper.get('[data-view]').attributes('data-view')).toBe('list')
 
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    const menu = wrapper.get('[role="group"][aria-label="切换视图"]')
+    expect(menu.findAll('button').map((item) => item.attributes('aria-label'))).toEqual([
+      '列表视图',
+      '瀑布流视图',
+      '海报视图',
+      '时间线视图',
+      '纪念票根视图',
+      '日历视图',
+    ])
+
+    // 点击外部关闭菜单
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('[role="group"][aria-label="切换视图"]').exists()).toBe(false)
+
+    // Esc 关闭菜单
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.find('[role="group"][aria-label="切换视图"]').exists()).toBe(false)
+
     const expected: [string, string][] = [
-      ['masonry', '瀑布流视图'],
-      ['poster', '海报视图'],
-      ['timeline', '时间线视图'],
-      ['ticket', '纪念票根视图'],
-      ['calendar', '日历视图'],
-      ['list', '列表视图'],
+      ['瀑布流视图', 'masonry'],
+      ['海报视图', 'poster'],
+      ['时间线视图', 'timeline'],
+      ['纪念票根视图', 'ticket'],
+      ['日历视图', 'calendar'],
+      ['列表视图', 'list'],
     ]
-    for (const [mode, label] of expected) {
-      await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-      await flushPromises()
+    for (const [label, mode] of expected) {
+      await chooseView(wrapper, label)
       expect(wrapper.get('[data-view]').attributes('data-view')).toBe(mode)
       expect(useToasts().value.at(-1)?.message).toBe(label)
       expect(localStorage.getItem('guanli:home-view')).toBe(mode)
+      expect(wrapper.find('[role="group"][aria-label="切换视图"]').exists()).toBe(false)
     }
     wrapper.unmount()
   })
@@ -161,33 +197,28 @@ describe('ShowListPage', () => {
     expect(wrapper.text()).toContain('第一场演唱会')
 
     // 瀑布流
-    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-    await flushPromises()
+    await chooseView(wrapper, '瀑布流视图')
     expect(wrapper.find('[data-view="masonry"] .columns-2').exists()).toBe(true)
     expect(wrapper.text()).toContain('万物安生时')
     expect(wrapper.text()).toContain('第一场演唱会')
 
     // 海报
-    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-    await flushPromises()
+    await chooseView(wrapper, '海报视图')
     expect(wrapper.find('[data-view="poster"] .grid-cols-3').exists()).toBe(true)
     expect(wrapper.find('[data-view="poster"] a[aria-label="万物安生时"]').exists()).toBe(true)
 
     // 时间线
-    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-    await flushPromises()
+    await chooseView(wrapper, '时间线视图')
     expect(wrapper.find('[data-view="timeline"]').text()).toContain('2026-05-31 周日')
     expect(wrapper.find('[data-view="timeline"]').text()).toContain('19:30')
 
     // 纪念票根
-    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-    await flushPromises()
+    await chooseView(wrapper, '纪念票根视图')
     expect(wrapper.find('[data-view="ticket"] .ticket-scallop').exists()).toBe(true)
     expect(wrapper.text()).toContain('第一场演唱会')
 
     // 日历
-    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
-    await flushPromises()
+    await chooseView(wrapper, '日历视图')
     const calendar = wrapper.get('[data-view="calendar"]')
     expect(calendar.text()).toContain('2026.05')
     expect(calendar.text()).toContain('本月小结')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useServices } from '@/app/providers'
@@ -82,18 +82,53 @@ const viewMode = ref<HomeViewMode>(readStoredViewMode())
 const currentView = computed<HomeViewOption>(
   () => HOME_VIEWS.find((view) => view.value === viewMode.value) ?? DEFAULT_VIEW,
 )
+const viewMenuOpen = ref(false)
+const viewMenuRef = useTemplateRef<HTMLElement>('viewMenuRef')
 
-function cycleView(): void {
-  const index = HOME_VIEWS.findIndex((view) => view.value === viewMode.value)
-  const next = HOME_VIEWS[(index + 1) % HOME_VIEWS.length] ?? DEFAULT_VIEW
-  viewMode.value = next.value
+function toggleViewMenu(): void {
+  viewMenuOpen.value = !viewMenuOpen.value
+}
+
+function closeViewMenu(): void {
+  viewMenuOpen.value = false
+}
+
+function selectView(view: HomeViewOption): void {
+  viewMode.value = view.value
   try {
-    localStorage.setItem(VIEW_STORAGE_KEY, next.value)
+    localStorage.setItem(VIEW_STORAGE_KEY, view.value)
   } catch {
     // 忽略持久化失败，仅本次切换生效
   }
-  showToast(next.label)
+  viewMenuOpen.value = false
+  showToast(view.label)
 }
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!viewMenuOpen.value) {
+    return
+  }
+  const target = event.target
+  if (target instanceof Node && !viewMenuRef.value?.contains(target)) {
+    closeViewMenu()
+  }
+}
+
+function onDocumentKeyDown(event: KeyboardEvent): void {
+  if (viewMenuOpen.value && event.key === 'Escape') {
+    closeViewMenu()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+  document.addEventListener('keydown', onDocumentKeyDown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('keydown', onDocumentKeyDown)
+})
 
 // 页面设置与快捷状态条
 const settings = ref<Settings | null>(null)
@@ -323,12 +358,40 @@ async function confirmDelete(): Promise<void> {
             variant="plain"
             @click="void router.push('/trash')"
           />
-          <IconButton
-            :icon="currentView.icon"
-            :label="`切换视图（当前：${currentView.label}）`"
-            variant="plain"
-            @click="cycleView"
-          />
+          <div ref="viewMenuRef" class="relative">
+            <IconButton
+              :icon="currentView.icon"
+              :label="`切换视图（当前：${currentView.label}）`"
+              variant="plain"
+              aria-haspopup="true"
+              :aria-expanded="viewMenuOpen"
+              @click="toggleViewMenu"
+            />
+            <div
+              v-if="viewMenuOpen"
+              role="group"
+              aria-label="切换视图"
+              class="absolute top-full right-0 z-30 mt-1 flex w-12 flex-col gap-1 rounded-2xl border border-border/60 bg-surface p-1 shadow-lg"
+            >
+              <button
+                v-for="view in HOME_VIEWS"
+                :key="view.value"
+                type="button"
+                :aria-label="view.label"
+                :title="view.label"
+                :aria-pressed="view.value === viewMode"
+                class="flex min-h-11 w-full items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                  view.value === viewMode
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-foreground hover:bg-secondary active:bg-secondary'
+                "
+                @click="selectView(view)"
+              >
+                <AppIcon :name="view.icon" class="text-base" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <nav aria-label="快捷状态" class="px-4 pb-3">
