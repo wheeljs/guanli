@@ -79,6 +79,38 @@ pnpm mobile:live:android   # 或 pnpm mobile:live:ios
 - 如果更习惯用 Android Studio / Xcode 点运行按钮：先在终端设置 `CAPACITOR_LIVE_RELOAD_URL=http://<本机IP>:5173` 再执行 `pnpm cap:sync android`，然后打开 IDE 运行；调试结束后务必不带该环境变量重新执行一次 `pnpm mobile:sync`，恢复加载内置资源。Vite 必须绑定 `0.0.0.0`（`dev:mobile` 已带 `--host`），手机与电脑需在同一局域网。
 - iOS `Info.plist` 仅增加了 `NSAllowsLocalNetworking`（允许局域网 HTTP 调试和局域网 WebDAV），没有开启全局 `NSAllowsArbitraryLoads`；Android 正式包仍禁止明文流量。
 
+### 云端打包、分发与版本检测（GitHub Actions + Releases）
+
+不需要本地安装 Android Studio：推送 `concert-history/**` 改动到 `main` 或 `feature/concert-history`，或在 GitHub Actions 页面手动运行 `Concert History Android`。工作流 `.github/workflows/concert-history-android.yml` 会自动准备 Node 22、pnpm、JDK 21 与 Android SDK 36，执行 `pnpm build`、`cap sync android`、Gradle 构建，并上传 Artifact `guanli-android-<sha>`。
+
+**通过 GitHub Releases 分发**：推送 tag 后自动构建并创建 Release、上传 APK：
+
+```bash
+git tag concert-history-v0.1.0
+git push origin concert-history-v0.1.0
+```
+
+- tag 构建会使用 `concert-history-v` 后面的版本号作为 Android `versionName`（如 `0.1.0`），普通分支构建读取 `package.json` 的 `version`；`versionCode` 统一使用 workflow run number，持续递增。
+- Release 资产命名为 `guanli-android-<version>.apk`。浏览器打开仓库 Releases 页面即可下载安装（允许未知来源），或 `adb install -r guanli-android-*.apk`。
+- **App 内检测更新**：Android 壳「设置 → 应用版本与更新」会请求 GitHub API（`repos/wheeljs/awesome/releases`），只读取非 draft / 非 prerelease、tag 以 `concert-history-v` 开头且带 `.apk` 资产的最新 Release，与当前 `versionName` 比较；有新版本时显示更新说明并提供「前往 GitHub 下载 APK」外链，由系统浏览器下载安装。不做自动安装、不替换内置资源。仓库必须是公开的（未认证 GitHub API 限制 60 次/小时）；如果 fork 或改仓库名，修改 `src/app/github-release.ts` 里的 `GITHUB_REPO` / `RELEASE_TAG_PREFIX`。
+- 后续发布只需递增 tag 版本号（例如 `concert-history-v0.1.1`）；App 会在数字版本比较后发现新版本。
+
+**签名说明（重要）**：未配置 secrets 时工作流构建 debug APK。GitHub Actions 每次 runner 临时生成的 debug 签名不同，新 APK 无法覆盖安装旧版本（需要先卸载；卸载会清空本机 IndexedDB，可先用 WebDAV 同步或导出 ZIP 备份）。需要长期覆盖升级并保留本地数据时，请在仓库 `Settings → Secrets and variables → Actions` 配置固定 release keystore：
+
+- `ANDROID_KEYSTORE_BASE64`：keystore 文件的 base64（单行）
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+有 JDK 的机器（或 GitHub Codespaces 终端）可这样生成 keystore（文件不要提交到仓库）：
+
+```bash
+keytool -genkeypair -v -keystore guanli-release.keystore -alias guanli -keyalg RSA -keysize 2048 -validity 10000
+node -e "console.log(require('fs').readFileSync('guanli-release.keystore').toString('base64'))"
+```
+
+配置后工作流自动执行 `assembleRelease` 并输出同名 `guanli-android-<version>.apk`（release 签名）；后续版本使用同一 keystore 签名即可直接覆盖安装。iOS 云端构建需要 macOS runner 与苹果签名证书/描述文件，当前工作流只覆盖 Android。
+
 ## 验收与已知限制
 
 ### 手动验收清单（真机 / 浏览器）

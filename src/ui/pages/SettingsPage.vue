@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { GITHUB_RELEASES_PAGE, checkGithubUpdate } from '@/app/github-release'
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppIcon from '@/ui/components/AppIcon.vue'
@@ -18,11 +21,13 @@ import { formatIsoDateTime } from '@/ui/lib/format'
 import type { SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import type { ImportMode } from '@/data/ports/export'
 import type { ChipOption } from '@/ui/components/chip-option'
+import type { GithubUpdateInfo } from '@/app/github-release'
 
 const DEFAULT_BASE_PATH = 'guanli-data'
 const APP_VERSION = '0.1.0'
 
 const services = useServices()
+const androidNative = Capacitor.getPlatform() === 'android'
 const { canInstall, installed, install } = usePwaInstall()
 
 // 数据源配置加载
@@ -83,6 +88,9 @@ async function refresh(options: { showLoading?: boolean } = {}): Promise<void> {
 
 onMounted(() => {
   void refresh({ showLoading: true })
+  if (androidNative) {
+    void refreshAppVersion()
+  }
 })
 
 // 连接测试与保存配置
@@ -246,6 +254,45 @@ async function runImport(mode: ImportMode): Promise<void> {
   } finally {
     importing.value = false
     pendingImportFile.value = null
+  }
+}
+
+// Android 版本与更新（GitHub Releases 分发）
+const currentAppVersion = ref('')
+const updateChecking = ref(false)
+const updateError = ref<string | null>(null)
+const githubUpdate = ref<GithubUpdateInfo | null>(null)
+
+async function refreshAppVersion(): Promise<void> {
+  if (!androidNative) {
+    return
+  }
+  try {
+    const info = await CapacitorApp.getInfo()
+    currentAppVersion.value = info.version
+  } catch {
+    currentAppVersion.value = ''
+  }
+}
+
+async function checkForUpdate(): Promise<void> {
+  if (updateChecking.value) {
+    return
+  }
+  updateChecking.value = true
+  updateError.value = null
+  githubUpdate.value = null
+  try {
+    const result = await checkGithubUpdate()
+    githubUpdate.value = result
+    if (result.status === 'up-to-date') {
+      showToast(result.latest ? '已是最新版本' : '暂未找到可用安装包', 'success')
+    }
+  } catch (error) {
+    updateError.value = errorMessage(error, '检查新版本失败')
+  } finally {
+    updateChecking.value = false
+    await refreshAppVersion()
   }
 }
 
@@ -443,6 +490,84 @@ async function triggerInstall(): Promise<void> {
           </span>
           <AppIcon name="chevron-right" class="shrink-0 text-xs text-muted-foreground" />
         </RouterLink>
+
+        <!-- Android 版本与更新 -->
+        <section
+          v-if="androidNative"
+          aria-labelledby="settings-version-heading"
+          class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
+        >
+          <div>
+            <h2 id="settings-version-heading" class="text-sm font-semibold">应用版本与更新</h2>
+            <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              安装包通过 GitHub Releases 分发；这里只检查新版本并跳转下载，不做自动热更新。
+            </p>
+          </div>
+          <dl class="flex flex-col gap-2 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-muted-foreground">当前版本</dt>
+              <dd>{{ currentAppVersion || '—' }}</dd>
+            </div>
+          </dl>
+          <p
+            v-if="updateError"
+            role="alert"
+            class="rounded-xl bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive"
+          >
+            {{ updateError }}
+          </p>
+          <div
+            v-if="githubUpdate"
+            class="rounded-xl bg-secondary px-3 py-2.5 text-xs leading-relaxed"
+          >
+            <template v-if="githubUpdate.latest">
+              <p class="font-medium">
+                {{
+                  githubUpdate.status === 'available'
+                    ? `发现新版本 ${githubUpdate.latest.version}`
+                    : `当前已是最新版本（${githubUpdate.latest.version}）`
+                }}
+              </p>
+              <p v-if="githubUpdate.latest.name" class="mt-1 text-muted-foreground">
+                {{ githubUpdate.latest.name }}
+              </p>
+              <p
+                v-if="githubUpdate.latest.notes"
+                class="mt-1 line-clamp-4 whitespace-pre-line text-muted-foreground"
+              >
+                {{ githubUpdate.latest.notes }}
+              </p>
+              <a
+                v-if="githubUpdate.status === 'available' && githubUpdate.latest.apkUrl"
+                :href="githubUpdate.latest.apkUrl"
+                class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground active:bg-brand-strong"
+              >
+                前往 GitHub 下载 APK
+              </a>
+              <a
+                :href="githubUpdate.latest.pageUrl || GITHUB_RELEASES_PAGE"
+                class="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-primary underline-offset-2 hover:underline"
+              >
+                在浏览器中查看 Release
+              </a>
+            </template>
+            <p v-else class="text-muted-foreground">
+              暂未找到带 APK 的 Release，可前往 GitHub Releases 页面查看。
+            </p>
+          </div>
+          <button
+            type="button"
+            class="min-h-11 w-full rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground active:bg-secondary/70 disabled:opacity-50"
+            :disabled="updateChecking"
+            @click="void checkForUpdate()"
+          >
+            {{ updateChecking ? '检查中…' : '检查新版本' }}
+          </button>
+          <p class="text-xs leading-relaxed text-muted-foreground">
+            检查会读取 GitHub 仓库 wheeljs/awesome 的
+            Releases；下载后由系统浏览器安装，前后版本使用同一签名即可覆盖安装并保留本地数据。
+          </p>
+        </section>
 
         <!-- 关于 -->
         <section
