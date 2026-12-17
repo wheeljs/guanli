@@ -14,7 +14,15 @@ const tsTypeCheckedRules = Object.assign(
 )
 
 export default defineConfig([
-  globalIgnores(['dist/**', 'dev-dist/**', 'coverage/**', 'node_modules/**', 'public/**']),
+  globalIgnores([
+    'dist/**',
+    'dev-dist/**',
+    'coverage/**',
+    'node_modules/**',
+    'public/**',
+    'android/**',
+    'ios/**',
+  ]),
   {
     files: ['**/*.{js,mjs,ts,mts,vue}'],
     languageOptions: {
@@ -22,7 +30,13 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.{js,mjs}', 'vite.config.ts', 'src/test/**/*.ts', '**/*.spec.ts'],
+    files: [
+      '*.{js,mjs}',
+      'vite.config.ts',
+      'capacitor.config.ts',
+      'src/test/**/*.ts',
+      '**/*.spec.ts',
+    ],
     languageOptions: {
       globals: { ...globals.node },
     },

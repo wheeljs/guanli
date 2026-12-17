@@ -1,8 +1,16 @@
+import { Capacitor } from '@capacitor/core'
+import { WebDavHttp } from 'capacitor-webdav-http'
+import type { WebDavHttpRequestOptions, WebDavHttpResponse } from 'capacitor-webdav-http'
+
 import { AppError, isAppError } from '@/data/ports/errors'
 import type { SyncAdapter, WebDavConfig } from '@/data/ports/sync'
 
+export type NativeWebDavRequest = (options: WebDavHttpRequestOptions) => Promise<WebDavHttpResponse>
+
 export interface WebDavAdapterOptions {
   fetch?: typeof fetch
+  /** 原生壳内走 OkHttp / URLSession，绕过 WebView CORS 与 HttpURLConnection 方法白名单；传 null 可强制关闭 */
+  nativeRequest?: NativeWebDavRequest | null
 }
 
 const MANIFEST_FILE = 'manifest.json'
@@ -22,6 +30,67 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength)
   copy.set(bytes)
   return copy.buffer
+}
+
+function encodeBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+  }
+  return btoa(binary)
+}
+
+function decodeBase64(value: string): Uint8Array {
+  if (!value) {
+    return new Uint8Array()
+  }
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index)
+  }
+  return bytes
+}
+
+async function encodeRequestBody(body: WebDavRequestBody): Promise<string | undefined> {
+  if (body === undefined || body === null) {
+    return undefined
+  }
+  if (typeof body === 'string') {
+    return encodeBase64(new TextEncoder().encode(body))
+  }
+  if (body instanceof Uint8Array) {
+    return encodeBase64(body)
+  }
+  if (body instanceof ArrayBuffer) {
+    return encodeBase64(new Uint8Array(body))
+  }
+  if (ArrayBuffer.isView(body)) {
+    return encodeBase64(new Uint8Array(body.buffer, body.byteOffset, body.byteLength))
+  }
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    return encodeBase64(new Uint8Array(await body.arrayBuffer()))
+  }
+  return undefined
+}
+
+/** 把原生 HTTP 响应包装成 fetch Response 的最小子集，复用适配器其余逻辑 */
+function nativeToResponse(native: WebDavHttpResponse): Response {
+  const bytes = decodeBase64(native.body)
+  const headerMap = new Map<string, string>()
+  for (const [name, value] of Object.entries(native.headers)) {
+    headerMap.set(name.toLowerCase(), value)
+  }
+  return {
+    status: native.status,
+    ok: native.status >= 200 && native.status < 300,
+    headers: {
+      get: (name: string) => headerMap.get(name.toLowerCase()) ?? null,
+    },
+    arrayBuffer: () => Promise.resolve(toArrayBuffer(bytes)),
+    text: () => Promise.resolve(new TextDecoder().decode(bytes)),
+  } as unknown as Response
 }
 
 function trimTrailingSlash(value: string): string {
@@ -50,6 +119,10 @@ function mapStatus(status: number, action: string): AppError {
 }
 
 type FetchLike = typeof fetch
+type WebDavRequestBody = RequestInit['body'] | Uint8Array
+interface WebDavRequestInit extends Omit<RequestInit, 'body'> {
+  body?: WebDavRequestBody
+}
 
 /**
  * 标准 WebDAV 适配器（基于 fetch）：
@@ -64,6 +137,7 @@ export class WebDavAdapter implements SyncAdapter {
   } as const
 
   private readonly fetchImpl: FetchLike
+  private readonly nativeRequest: NativeWebDavRequest | null
   /** 同步目录（无结尾斜杠，仅用于 MKCOL） */
   private readonly baseDirUrl: string
   /** 同步目录（带结尾斜杠，用于集合 PROPFIND 与子路径拼接，避免服务端 301 补斜杠） */
@@ -78,6 +152,12 @@ export class WebDavAdapter implements SyncAdapter {
 
   constructor(config: WebDavConfig, options: WebDavAdapterOptions = {}) {
     this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init))
+    this.nativeRequest =
+      options.nativeRequest !== undefined
+        ? options.nativeRequest
+        : Capacitor.isNativePlatform()
+          ? (request) => WebDavHttp.request(request)
+          : null
     const root = trimTrailingSlash(config.baseUrl.trim())
     const path = trimSlashes(config.basePath.trim())
     this.baseDirUrl = path ? `${root}/${path}` : root
@@ -121,7 +201,7 @@ export class WebDavAdapter implements SyncAdapter {
     }
     const response = await this.send('PUT', `${this.baseUrl}${MANIFEST_FILE}`, {
       headers,
-      body: new Blob([toArrayBuffer(bytes)], { type: 'application/json' }),
+      body: bytes,
     })
     if (!response.ok) {
       throw mapStatus(response.status, '写入 manifest')
@@ -158,7 +238,7 @@ export class WebDavAdapter implements SyncAdapter {
     const url = `${this.blobBaseUrl}${encodeURIComponent(hash)}`
     const response = await this.send('PUT', url, {
       headers: { 'Content-Type': 'application/octet-stream' },
-      body: new Blob([toArrayBuffer(bytes)], { type: 'application/octet-stream' }),
+      body: bytes,
     })
     if (!response.ok) {
       throw mapStatus(response.status, '上传图片')
@@ -218,11 +298,33 @@ export class WebDavAdapter implements SyncAdapter {
     return this.blobsDirReady
   }
 
-  private async send(method: string, url: string, init: RequestInit = {}): Promise<Response> {
+  private async send(method: string, url: string, init: WebDavRequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers)
     headers.set('Authorization', this.authHeader)
     try {
-      return await this.fetchImpl(url, { method, ...init, headers })
+      if (this.nativeRequest) {
+        const headerObject: Record<string, string> = {}
+        headers.forEach((value, key) => {
+          headerObject[key] = value
+        })
+        const body = await encodeRequestBody(init.body)
+        const methodUpper = method.toUpperCase()
+        const native = await this.nativeRequest({
+          url,
+          method,
+          headers: headerObject,
+          ...(body !== undefined && methodUpper !== 'GET' && methodUpper !== 'HEAD'
+            ? { body }
+            : {}),
+        })
+        return nativeToResponse(native)
+      }
+      return await this.fetchImpl(url, {
+        ...init,
+        method,
+        headers,
+        body: init.body as BodyInit | null | undefined,
+      })
     } catch (error) {
       if (isAppError(error)) {
         throw error

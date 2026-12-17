@@ -1,3 +1,5 @@
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
@@ -8,6 +10,7 @@ import './style.css'
 import App from './App.vue'
 
 async function bootstrap(): Promise<void> {
+  const nativePlatform = Capacitor.isNativePlatform()
   const layer = await createLocalDataLayer({ autoSync: true })
   const app = createApp(App)
   app.use(createPinia())
@@ -19,15 +22,31 @@ async function bootstrap(): Promise<void> {
   const trySync = (): void => {
     void layer.sync.syncNow().catch(() => undefined)
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      trySync()
-    }
-  })
+  if (nativePlatform) {
+    // 原生壳：用 App 生命周期代替页面可见性，并接管 Android 返回键
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        trySync()
+      }
+    })
+    void CapacitorApp.addListener('backButton', () => {
+      if (router.options.history.state.back) {
+        router.back()
+      } else {
+        void CapacitorApp.exitApp()
+      }
+    })
+  } else {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        trySync()
+      }
+    })
+  }
   window.addEventListener('online', trySync)
 
-  // 生产环境注册 Service Worker（应用壳离线缓存）
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // 生产环境 Web 端注册 Service Worker（应用壳离线缓存）；原生壳自带本地资源，不注册
+  if (import.meta.env.PROD && !nativePlatform && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       void navigator.serviceWorker
         .register(`${import.meta.env.BASE_URL}sw.js`)

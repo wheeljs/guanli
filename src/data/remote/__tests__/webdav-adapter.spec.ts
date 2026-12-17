@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { WebDavHttpRequestOptions, WebDavHttpResponse } from 'capacitor-webdav-http'
 
 import { AppError } from '@/data/ports/errors'
 import { WebDavAdapter } from '@/data/remote/webdav-adapter'
@@ -176,6 +177,74 @@ describe('WebDavAdapter', () => {
     expect(requests[2]?.url).toBe('https://dav.example.com/dav/guanli-data/blobs/hash1')
     const downloaded = await adapter.getBlob('hash1')
     expect(Array.from(downloaded)).toEqual([1, 2, 3])
+  })
+
+  it('原生壳内通过 nativeRequest 发送 WebDAV 方法与 base64 二进制', async () => {
+    const calls: WebDavHttpRequestOptions[] = []
+    const nativeRequest = (options: WebDavHttpRequestOptions): Promise<WebDavHttpResponse> => {
+      calls.push(options)
+      if (options.method === 'GET' && options.url.endsWith('manifest.json')) {
+        return Promise.resolve({
+          status: 200,
+          headers: { etag: '"native-v1"' },
+          body: btoa('{"schemaVersion":1}'),
+        })
+      }
+      if (options.method === 'PUT' && options.url.endsWith('manifest.json')) {
+        return Promise.resolve({ status: 201, headers: { etag: '"native-v2"' }, body: '' })
+      }
+      if (options.method === 'PUT' && options.url.endsWith('/blobs/hash1')) {
+        return Promise.resolve({ status: 201, headers: {}, body: '' })
+      }
+      if (options.method === 'GET' && options.url.endsWith('/blobs/hash1')) {
+        return Promise.resolve({
+          status: 200,
+          headers: {},
+          body: btoa(String.fromCharCode(9, 8, 7)),
+        })
+      }
+      if (options.method === 'PROPFIND') {
+        return Promise.resolve({ status: 207, headers: {}, body: '' })
+      }
+      if (options.method === 'MKCOL') {
+        return Promise.resolve({ status: 201, headers: {}, body: '' })
+      }
+      return Promise.resolve({ status: 404, headers: {}, body: '' })
+    }
+    const adapter = new WebDavAdapter(config, {
+      nativeRequest,
+      fetch: () => Promise.reject(new Error('原生模式不应调用 fetch')),
+    })
+
+    const manifest = await adapter.getManifest()
+    expect(manifest?.etag).toBe('"native-v1"')
+    expect(new TextDecoder().decode(manifest?.bytes)).toBe('{"schemaVersion":1}')
+
+    const put = await adapter.putManifest(
+      new TextEncoder().encode('{"schemaVersion":1}'),
+      '"native-v1"',
+    )
+    expect(put.etag).toBe('"native-v2"')
+    const manifestPut = calls.find(
+      (call) => call.method === 'PUT' && call.url.endsWith('manifest.json'),
+    )
+    expect(manifestPut?.body).toBe(btoa('{"schemaVersion":1}'))
+    expect(manifestPut?.headers?.authorization).toBe(`Basic ${btoa('alice:app-password')}`)
+    expect(manifestPut?.headers?.['if-match']).toBe('"native-v1"')
+
+    await adapter.putBlob('hash1', new Uint8Array([1, 2, 3]))
+    const blobPut = calls.find((call) => call.method === 'PUT' && call.url.endsWith('/blobs/hash1'))
+    expect(blobPut?.body).toBe(btoa(String.fromCharCode(1, 2, 3)))
+    expect(blobPut?.headers?.['content-type']).toBe('application/octet-stream')
+    expect(Array.from(await adapter.getBlob('hash1'))).toEqual([9, 8, 7])
+  })
+
+  it('原生请求失败映射为 network 错误', async () => {
+    const adapter = new WebDavAdapter(config, {
+      nativeRequest: () => Promise.reject(Object.assign(new Error('down'), { code: 'NETWORK' })),
+      fetch: () => Promise.reject(new Error('原生模式不应调用 fetch')),
+    })
+    await expectAppErrorCode(adapter.getManifest(), 'network')
   })
 
   it('错误映射：401/403 → auth、412 → precondition、507 → quota、404 → notFound、网络异常 → network', async () => {

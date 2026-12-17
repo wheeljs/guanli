@@ -2,7 +2,7 @@
 
 个人观演记录 App：记录看过的每一场演出、歌单与感受。移动端优先的本地优先 Web App，数据存本机 IndexedDB，通过用户自己的 WebDAV 同步。
 
-- 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome
+- 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome + Capacitor 8（Android / iOS 壳）
 - 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
 - 当前进度：M7 多标签页数据变更通知完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA / M6 懒加载图片、离线壳与文档验收清单 / M7 BroadcastChannel 跨标签页刷新字典缓存与当前页面）；首页支持列表 / 瀑布流 / 海报 / 时间线 / 纪念票根 / 日历六种视图，右上角切换并记住上次选择
 
@@ -41,10 +41,25 @@ src/
 - 图片懒下载：同步只拉元数据，首次显示本地缺失的图片时再从远端按需下载。
 - 设置项按 `settingsUpdatedAt` 做 LWW（修改设置时写入时间戳）。
 - ZIP 备份：导出 `manifest.json + blobs/`；导入支持合并（merge）或覆盖（replace，二次确认）。
-- 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。代理会把远端返回的同源绝对重定向（如目录补斜杠 301）改写回 `/webdav-proxy` 路径，避免浏览器跳到真实域名后触发 CORS 预检失败。正式端若直连受 CORS 限制，计划用 Capacitor 壳走原生 HTTP。
+- 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。代理会把远端返回的同源绝对重定向（如目录补斜杠 301）改写回 `/webdav-proxy` 路径，避免浏览器跳到真实域名后触发 CORS 预检失败。移动端原生壳内改走原生 HTTP（见下节），不再需要代理。
 - 隐私边界：WebDAV 应用密码以明文存在本机 IndexedDB（浏览器没有系统钥匙串），请仅在可信设备使用并开启 HTTPS；一期不启用端到端加密（`data/sync/codec.ts` 已预留 Codec 接口），网盘服务商可见明文内容；同步采用记录级 LWW，不做字段级合并。
-- PWA：`public/manifest.webmanifest` + `public/sw.js`（应用壳离线缓存：导航 network-first 回退 `/index.html`，`/assets/*` 缓存优先），生产构建后在 `main.ts` 注册 Service Worker；设置页在浏览器支持 `beforeinstallprompt` 时显示「安装到桌面」。
+- PWA：`public/manifest.webmanifest` + `public/sw.js`（应用壳离线缓存：导航 network-first 回退 `/index.html`，`/assets/*` 缓存优先），生产构建后在 Web 端 `main.ts` 注册 Service Worker（原生壳内不注册）；设置页在浏览器支持 `beforeinstallprompt` 时显示「安装到桌面」。
 - 图片：列表中的封面懒加载（`loading="lazy"`），详情页首图 eager；同步后本地缺失的图片在首次显示时按需下载。展示统一用固定比例容器 + `object-contain` 完整显示原图比例、不裁切，空余区域用同图模糊铺底避免灰边；列表封面贴左铺满卡片高度。
+
+## 移动端壳（Capacitor）
+
+已接入 Capacitor 8，生成 `android/` 与 `ios/` 工程：应用 ID `com.guanli.app`、名称「观历」、竖屏、minSdk 24 / compileSdk 36 / iOS 15+。
+
+```bash
+pnpm mobile:sync       # 构建 Web 并同步到 android / ios（cap sync）
+pnpm cap:open:android  # 用 Android Studio 打开
+pnpm cap:open:ios      # 用 Xcode 打开（需 macOS）
+```
+
+- **原生 WebDAV**：`WebDavAdapter` 在原生壳内通过 `capacitor-webdav-http` 走原生 HTTP（Android OkHttp / iOS URLSession），支持 `PROPFIND` / `MKCOL` 等任意方法与 base64 二进制请求体，不经过 WebView CORS，也不受 Android `HttpURLConnection` 方法白名单限制。壳内设置页「服务地址」直接填真实 WebDAV 地址（如 `https://webdav.pcloud.com` 或 `https://ewebdav.pcloud.com`），无需 `/webdav-proxy`；浏览器开发环境仍按上文设置 `WEBDAV_PROXY_TARGET`。
+- **生命周期与返回键**：原生壳内不注册 Service Worker；用 `@capacitor/app` 监听 `appStateChange` 回前台触发同步；Android 返回键按路由后退，无历史时退出应用。`SystemBars` 使用 `insetsHandling: 'css'` 配合现有 `env(safe-area-inset-*)` 安全区样式。
+- **图标与启动图**：由 `assets/logo.svg` 通过 `@capacitor/assets` 生成；修改源文件后重新运行 `pnpm exec capacitor-assets generate --android --ios --iconBackgroundColor '#1677ff' --iconBackgroundColorDark '#1677ff' --splashBackgroundColor '#1677ff' --splashBackgroundColorDark '#1677ff'`。
+- **构建环境**：当前开发机未安装 JDK / Android SDK，因此尚未实际编译 APK；Android 需 Android Studio（JDK 21 + Android SDK 36），iOS 需 macOS + Xcode（Swift Package Manager 会从 `node_modules` 解析插件，先在 Mac 上执行 `pnpm install`）。生成的 Web 资源、`capacitor.config.json`、`capacitor.plugins.json` 等已在平台 `.gitignore` 中忽略。
 
 ## 验收与已知限制
 
@@ -56,6 +71,6 @@ src/
 - ZIP：导出后清空数据或换浏览器，分别走合并导入与覆盖导入（覆盖需二次确认）。
 - 可访问性：键盘 Tab 走查弹层焦点陷阱、Esc 关闭与焦点归还；读屏抽查按钮/输入框可访问名称；移动端触控目标 ≥44px；对比度与安全区。
 - 性能：Lighthouse（移动端）检查 PWA 可安装、离线壳、图片懒加载与首屏体积。
-- 待真账号验证（当前环境无 WebDAV 账号，未做实网测试）：坚果云 / InfiniCLOUD 等服务的 CORS 响应头、ETag 稳定性、`If-Match` 412 行为、单文件大小与限频；必要时使用 `WEBDAV_PROXY_TARGET` 开发代理或 Capacitor 壳原生 HTTP。
+- 待真账号验证：坚果云 / pCloud / InfiniCLOUD 等服务的 CORS 响应头、ETag 稳定性、`If-Match` 412 行为、单文件大小与限频；浏览器开发环境用 `WEBDAV_PROXY_TARGET` 代理，移动端原生壳用 `capacitor-webdav-http` 原生 HTTP。
 - 真机图片压缩：HEIC / 超大图 / EXIF 方向在 iOS 与 Android 上的表现需真机确认。
 - 已知限制：同步为记录级 LWW（不做字段级合并）；设置同步按 `settingsUpdatedAt` 整组覆盖；多标签页通过 `navigator.locks` 串行同步，写入 / 同步 / 导入提交后经 `BroadcastChannel` 通知其他标签页刷新字典缓存，并静默刷新列表、详情、回收站与字段配置页（正在编辑的表单页不自动覆盖草稿）；schema 版本升级迁移策略已预留 `schemaVersion` 校验，尚未编写迁移脚本。
