@@ -17,7 +17,10 @@
     "mobile:sync": "pnpm build && cap sync",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
-    "cap:open:ios": "cap open ios"
+    "cap:open:ios": "cap open ios",
+    "dev:mobile": "vite --host --port 5173",
+    "mobile:live:android": "pnpm build && cap run android --live-reload --port 5173",
+    "mobile:live:ios": "pnpm build && cap run ios --live-reload --port 5173"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

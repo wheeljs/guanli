@@ -61,6 +61,24 @@ pnpm cap:open:ios      # 用 Xcode 打开（需 macOS）
 - **图标与启动图**：由 `assets/logo.svg` 通过 `@capacitor/assets` 生成；修改源文件后重新运行 `pnpm exec capacitor-assets generate --android --ios --iconBackgroundColor '#1677ff' --iconBackgroundColorDark '#1677ff' --splashBackgroundColor '#1677ff' --splashBackgroundColorDark '#1677ff'`。
 - **构建环境**：当前开发机未安装 JDK / Android SDK，因此尚未实际编译 APK；Android 需 Android Studio（JDK 21 + Android SDK 36），iOS 需 macOS + Xcode（Swift Package Manager 会从 `node_modules` 解析插件，先在 Mac 上执行 `pnpm install`）。生成的 Web 资源、`capacitor.config.json`、`capacitor.plugins.json` 等已在平台 `.gitignore` 中忽略。
 
+### 开发期热重载（仅开发，不进正式版）
+
+正式安装包不包含任何热更新/OTA 能力：不设置环境变量时，`capacitor.config.ts` 只保留 `androidScheme: 'https'`，App 始终加载打包在安装包里的 `dist` 资源。
+
+开发时让原生壳的 WebView 直接加载 Vite 开发服务器，改代码即可 HMR：
+
+```bash
+# 终端 1：启动可被局域网访问的 Vite 开发服务器（默认 5173）
+pnpm dev:mobile
+
+# 终端 2：自动识别本机局域网 IP，以 live-reload 模式构建并运行（需已连接设备/模拟器）
+pnpm mobile:live:android   # 或 pnpm mobile:live:ios
+```
+
+- `cap run --live-reload` 会临时把原生工程里的 `capacitor.config.json` 指向 `http://<本机IP>:5173`，Android 同时在运行期间临时打开明文流量；按 `Ctrl+C` 退出时会自动恢复原配置，不会污染正式构建。
+- 如果更习惯用 Android Studio / Xcode 点运行按钮：先在终端设置 `CAPACITOR_LIVE_RELOAD_URL=http://<本机IP>:5173` 再执行 `pnpm cap:sync android`，然后打开 IDE 运行；调试结束后务必不带该环境变量重新执行一次 `pnpm mobile:sync`，恢复加载内置资源。Vite 必须绑定 `0.0.0.0`（`dev:mobile` 已带 `--host`），手机与电脑需在同一局域网。
+- iOS `Info.plist` 仅增加了 `NSAllowsLocalNetworking`（允许局域网 HTTP 调试和局域网 WebDAV），没有开启全局 `NSAllowsArbitraryLoads`；Android 正式包仍禁止明文流量。
+
 ## 验收与已知限制
 
 ### 手动验收清单（真机 / 浏览器）
