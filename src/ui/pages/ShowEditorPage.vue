@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
@@ -65,6 +65,55 @@ const errors = ref<ShowFormErrors>({})
 const activeTab = ref<'info' | 'setlist'>('info')
 const form = reactive<ShowFormState>(createEmptyShowForm({ normalStatusId: '', currency: 'CNY' }))
 let loadSequence = 0
+const savedSnapshot = ref<string | null>(null)
+let skipLeaveGuard = false
+
+function snapshotForm(): string {
+  return JSON.stringify(form)
+}
+
+function markFormSaved(): void {
+  savedSnapshot.value = snapshotForm()
+}
+
+/** 加载完成前的 null 快照视为无未保存修改，避免加载中/加载失败误提示 */
+const hasUnsavedChanges = computed(
+  () => savedSnapshot.value !== null && snapshotForm() !== savedSnapshot.value,
+)
+
+function confirmLeave(): boolean {
+  if (skipLeaveGuard || !hasUnsavedChanges.value) {
+    return true
+  }
+  return window.confirm('当前修改还未保存，确定要退出吗？')
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (skipLeaveGuard || !hasUnsavedChanges.value) {
+    return
+  }
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
+
+onBeforeRouteLeave(() => confirmLeave())
+
+async function leaveTo(path: string): Promise<void> {
+  skipLeaveGuard = true
+  try {
+    await router.replace(path)
+  } finally {
+    skipLeaveGuard = false
+  }
+}
 
 async function loadNormalStatusId(): Promise<string> {
   const items = await services.dict.list('showStatus', { includeHidden: true })
@@ -77,6 +126,7 @@ async function loadForm(): Promise<void> {
   loadError.value = null
   errors.value = {}
   activeTab.value = 'info'
+  savedSnapshot.value = null
   try {
     const [loadedSettings, normalStatusId] = await Promise.all([
       services.settings.get(),
@@ -105,6 +155,7 @@ async function loadForm(): Promise<void> {
         createEmptyShowForm({ normalStatusId, currency: loadedSettings.currency }),
       )
     }
+    markFormSaved()
   } catch (err) {
     if (sequence === loadSequence) {
       loadError.value = errorMessage(err, '加载失败，请重试')
@@ -250,11 +301,17 @@ async function duplicate(): Promise<void> {
   if (!id || saving.value) {
     return
   }
+  if (
+    hasUnsavedChanges.value &&
+    !window.confirm('当前修改还未保存，复制将丢弃未保存的修改，是否继续？')
+  ) {
+    return
+  }
   saving.value = true
   try {
     const copied = await services.shows.copy(id)
     showToast('已复制演出')
-    void router.replace(`/shows/${copied.id}/edit`)
+    await leaveTo(`/shows/${copied.id}/edit`)
   } catch (err) {
     showToast(errorMessage(err, '复制失败'), 'error')
   } finally {
@@ -284,11 +341,13 @@ async function save(): Promise<void> {
     if (isEdit.value && showId.value) {
       const updated = await services.shows.update(showId.value, formToPatch(form))
       showToast('已保存')
-      void router.replace(`/shows/${updated.id}`)
+      markFormSaved()
+      await leaveTo(`/shows/${updated.id}`)
     } else {
       const created = await services.shows.create(formToInput(form))
       showToast('已创建演出')
-      void router.replace(`/shows/${created.id}`)
+      markFormSaved()
+      await leaveTo(`/shows/${created.id}`)
     }
   } catch (err) {
     showToast(errorMessage(err, '保存失败'), 'error')

@@ -1,7 +1,8 @@
 import Dexie from 'dexie'
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { h } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import { createLocalDataLayer, type LocalDataLayer } from '@/data/local'
 import { servicesPlugin } from '@/test/fake-services'
@@ -151,6 +152,56 @@ describe('M3 页面集成（真实本地数据层）', () => {
 
     expect((await layer.shows.get(show.id))?.title).toBe('改名后的演出')
     expect(router.currentRoute.value.path).toBe(`/shows/${show.id}`)
+    wrapper.unmount()
+  })
+
+  it('编辑页有未保存修改时用原生确认框拦截离开，并触发 beforeunload', async () => {
+    const layer = await createLayer()
+    const show = await seedShow(layer)
+    const stub = { template: '<div />' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: stub },
+        { path: '/shows/:id', component: stub },
+        { path: '/shows/:id/edit', component: ShowEditorPage },
+      ],
+    })
+    await router.push(`/shows/${show.id}/edit`)
+    await router.isReady()
+
+    const wrapper = mount(
+      { render: () => h(RouterView) },
+      { global: { plugins: [router, servicesPlugin(layer)] } },
+    )
+    await settle()
+
+    // 未修改时离开不提示
+    await router.push(`/shows/${show.id}`)
+    expect(router.currentRoute.value.path).toBe(`/shows/${show.id}`)
+    await router.push(`/shows/${show.id}/edit`)
+    await settle()
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await wrapper.get('input#input-title').setValue('未保存的修改')
+
+    // 取消离开：留在编辑页
+    await router.push(`/shows/${show.id}`)
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(confirmSpy).toHaveBeenLastCalledWith('当前修改还未保存，确定要退出吗？')
+    expect(router.currentRoute.value.path).toBe(`/shows/${show.id}/edit`)
+
+    // 刷新/关闭页面：beforeunload 被阻止
+    const beforeUnload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(beforeUnload)
+    expect(beforeUnload.defaultPrevented).toBe(true)
+
+    // 确认离开：成功跳转
+    confirmSpy.mockReturnValue(true)
+    await router.push(`/shows/${show.id}`)
+    expect(confirmSpy).toHaveBeenCalledTimes(2)
+    expect(router.currentRoute.value.path).toBe(`/shows/${show.id}`)
+    confirmSpy.mockRestore()
     wrapper.unmount()
   })
 
