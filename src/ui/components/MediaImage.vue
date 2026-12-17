@@ -20,7 +20,7 @@ const { url } = useMediaUrl(() => props.hash ?? null)
       :alt="alt"
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
-      class="absolute inset-0 size-full object-cover"
+      class="absolute inset-0 size-full object-contain"
     />
     <AppIcon v-else name="image" class="text-lg text-current opacity-30" />
   </div>
