@@ -7,3 +7,6 @@ project(':capacitor-app').projectDir = new File('../node_modules/.pnpm/@capacito
 
 include ':capacitor-webdav-http'
 project(':capacitor-webdav-http').projectDir = new File('../node_modules/.pnpm/capacitor-webdav-http@0.1.0_@capacitor+core@8.7.1/node_modules/capacitor-webdav-http/android')
+
+include ':capgo-capacitor-updater'
+project(':capgo-capacitor-updater').projectDir = new File('../node_modules/.pnpm/@capgo+capacitor-updater@8.54.6_@capacitor+core@8.7.1/node_modules/@capgo/capacitor-updater/android')

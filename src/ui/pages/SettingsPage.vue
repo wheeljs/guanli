@@ -1,7 +1,15 @@
 <script setup lang="ts">
+import { Capacitor } from '@capacitor/core'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import {
+  checkOtaUpdate,
+  getOtaInfo,
+  installOtaUpdate,
+  readOtaManifestUrl,
+  saveOtaManifestUrl,
+} from '@/app/ota-update'
 import { useServices } from '@/app/providers'
 import AppBar from '@/ui/components/AppBar.vue'
 import AppIcon from '@/ui/components/AppIcon.vue'
@@ -18,11 +26,13 @@ import { formatIsoDateTime } from '@/ui/lib/format'
 import type { SyncStatus, WebDavConfig } from '@/data/ports/sync'
 import type { ImportMode } from '@/data/ports/export'
 import type { ChipOption } from '@/ui/components/chip-option'
+import type { OtaCheckResult, OtaInfo } from '@/app/ota-update'
 
 const DEFAULT_BASE_PATH = 'guanli-data'
 const APP_VERSION = '0.1.0'
 
 const services = useServices()
+const nativePlatform = Capacitor.isNativePlatform()
 const { canInstall, installed, install } = usePwaInstall()
 
 // 数据源配置加载
@@ -83,6 +93,10 @@ async function refresh(options: { showLoading?: boolean } = {}): Promise<void> {
 
 onMounted(() => {
   void refresh({ showLoading: true })
+  if (nativePlatform) {
+    otaManifestUrl.value = readOtaManifestUrl()
+    void refreshOtaInfo()
+  }
 })
 
 // 连接测试与保存配置
@@ -249,6 +263,71 @@ async function runImport(mode: ImportMode): Promise<void> {
   }
 }
 
+// 原生壳页面资源热更新
+const otaManifestUrl = ref('')
+const otaInfo = ref<OtaInfo | null>(null)
+const otaChecking = ref(false)
+const otaInstalling = ref(false)
+const otaCheckResult = ref<OtaCheckResult | null>(null)
+const otaError = ref<string | null>(null)
+
+async function refreshOtaInfo(): Promise<void> {
+  if (!nativePlatform) {
+    return
+  }
+  try {
+    otaInfo.value = await getOtaInfo()
+  } catch {
+    otaInfo.value = null
+  }
+}
+
+async function checkForNewVersion(): Promise<void> {
+  if (otaChecking.value || otaInstalling.value) {
+    return
+  }
+  const manifestUrl = otaManifestUrl.value.trim()
+  saveOtaManifestUrl(manifestUrl)
+  otaError.value = null
+  otaCheckResult.value = null
+  if (!manifestUrl) {
+    otaError.value = '请先填写资源清单地址'
+    return
+  }
+  otaChecking.value = true
+  try {
+    const result = await checkOtaUpdate(manifestUrl)
+    otaCheckResult.value = result
+    if (result.status === 'up-to-date') {
+      showToast('已是最新版本', 'success')
+    }
+    if (result.status === 'blocked') {
+      otaError.value = result.message ?? '当前版本暂不支持该资源包'
+    }
+  } catch (error) {
+    otaError.value = errorMessage(error, '检查新版本失败')
+  } finally {
+    otaChecking.value = false
+    await refreshOtaInfo()
+  }
+}
+
+async function installNewVersion(): Promise<void> {
+  const result = otaCheckResult.value
+  if (!result || result.status !== 'available' || otaInstalling.value) {
+    return
+  }
+  otaInstalling.value = true
+  otaError.value = null
+  try {
+    await installOtaUpdate(result)
+  } catch (error) {
+    otaError.value = errorMessage(error, '获取新版本失败')
+    otaInstalling.value = false
+    await refreshOtaInfo()
+  }
+}
+
 // 安装到桌面
 async function triggerInstall(): Promise<void> {
   const accepted = await install()
@@ -387,6 +466,85 @@ async function triggerInstall(): Promise<void> {
           >
             {{ syncing ? '同步中…' : '立即同步' }}
           </button>
+        </section>
+
+        <!-- 原生热更新 -->
+        <section
+          v-if="nativePlatform"
+          aria-labelledby="settings-ota-heading"
+          class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
+        >
+          <div>
+            <h2 id="settings-ota-heading" class="text-sm font-semibold">页面资源更新</h2>
+            <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              不重新安装 App 即可获取最新页面资源；资源包会校验
+              SHA-256，新版本启动异常时会自动回滚到上一个可用版本。
+            </p>
+          </div>
+          <dl class="flex flex-col gap-2 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-muted-foreground">原生壳版本</dt>
+              <dd>{{ otaInfo?.nativeVersion ?? '—' }}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-muted-foreground">当前页面资源</dt>
+              <dd>
+                {{
+                  otaInfo ? `${otaInfo.bundleVersion}${otaInfo.isBuiltin ? '（内置）' : ''}` : '—'
+                }}
+              </dd>
+            </div>
+          </dl>
+          <FormField label="资源清单地址" for-id="settings-ota-url">
+            <TextField
+              id="settings-ota-url"
+              v-model="otaManifestUrl"
+              placeholder="https://example.com/guanli-ota/latest.json"
+              :maxlength="300"
+            />
+          </FormField>
+          <p
+            v-if="otaError"
+            role="alert"
+            class="rounded-xl bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive"
+          >
+            {{ otaError }}
+          </p>
+          <div
+            v-if="otaCheckResult?.status === 'available'"
+            class="rounded-xl bg-secondary px-3 py-2.5 text-xs leading-relaxed"
+          >
+            <p class="font-medium">发现新版本 {{ otaCheckResult.manifest.version }}</p>
+            <p v-if="otaCheckResult.manifest.notes" class="mt-1 text-muted-foreground">
+              {{ otaCheckResult.manifest.notes }}
+            </p>
+            <p class="mt-1 text-muted-foreground">
+              当前版本 {{ otaCheckResult.currentVersion }}，获取后会自动重启应用。
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="min-h-11 flex-1 rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground active:bg-secondary/70 disabled:opacity-50"
+              :disabled="otaChecking || otaInstalling"
+              @click="void checkForNewVersion()"
+            >
+              {{ otaChecking ? '检查中…' : '检查新版本' }}
+            </button>
+            <button
+              v-if="otaCheckResult?.status === 'available'"
+              type="button"
+              class="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground active:bg-brand-strong disabled:opacity-50"
+              :disabled="otaInstalling"
+              @click="void installNewVersion()"
+            >
+              {{ otaInstalling ? '获取中…' : '获取并重启' }}
+            </button>
+          </div>
+          <p class="text-xs leading-relaxed text-muted-foreground">
+            地址留空则关闭自动检查；自动检查到的新版本会在下次启动时生效。资源清单与资源包需托管在
+            HTTPS 上且位于同一目录。
+          </p>
         </section>
 
         <!-- ZIP 备份 -->

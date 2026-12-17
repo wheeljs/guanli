@@ -6,3 +6,5 @@ pnpm-lock.yaml
 public
 android
 ios
+
+.env.example

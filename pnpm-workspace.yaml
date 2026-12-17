@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@capgo/capacitor-updater@8.54.6'
