@@ -41,7 +41,7 @@ src/
 - 图片懒下载：同步只拉元数据，首次显示本地缺失的图片时再从远端按需下载。
 - 设置项按 `settingsUpdatedAt` 做 LWW（修改设置时写入时间戳）。
 - ZIP 备份：导出 `manifest.json + blobs/`；导入支持合并（merge）或覆盖（replace，二次确认）。
-- 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。正式端若直连受 CORS 限制，计划用 Capacitor 壳走原生 HTTP。
+- 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。代理会把远端返回的同源绝对重定向（如目录补斜杠 301）改写回 `/webdav-proxy` 路径，避免浏览器跳到真实域名后触发 CORS 预检失败。正式端若直连受 CORS 限制，计划用 Capacitor 壳走原生 HTTP。
 - 隐私边界：WebDAV 应用密码以明文存在本机 IndexedDB（浏览器没有系统钥匙串），请仅在可信设备使用并开启 HTTPS；一期不启用端到端加密（`data/sync/codec.ts` 已预留 Codec 接口），网盘服务商可见明文内容；同步采用记录级 LWW，不做字段级合并。
 - PWA：`public/manifest.webmanifest` + `public/sw.js`（应用壳离线缓存：导航 network-first 回退 `/index.html`，`/assets/*` 缓存优先），生产构建后在 `main.ts` 注册 Service Worker；设置页在浏览器支持 `beforeinstallprompt` 时显示「安装到桌面」。
 - 图片：列表中的封面懒加载（`loading="lazy"`），详情页首图 eager；同步后本地缺失的图片在首次显示时按需下载。展示统一用固定尺寸容器 + `object-contain`，保持原图比例完整显示、不裁切，各列表项保持对齐。

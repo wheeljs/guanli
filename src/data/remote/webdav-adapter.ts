@@ -64,7 +64,13 @@ export class WebDavAdapter implements SyncAdapter {
   } as const
 
   private readonly fetchImpl: FetchLike
+  /** 同步目录（无结尾斜杠，仅用于 MKCOL） */
+  private readonly baseDirUrl: string
+  /** 同步目录（带结尾斜杠，用于集合 PROPFIND 与子路径拼接，避免服务端 301 补斜杠） */
   private readonly baseUrl: string
+  /** blobs 目录（无结尾斜杠，仅用于 MKCOL） */
+  private readonly blobDirUrl: string
+  /** blobs 目录（带结尾斜杠，用于文件路径拼接） */
   private readonly blobBaseUrl: string
   private readonly authHeader: string
   private baseReady: Promise<void> | null = null
@@ -74,8 +80,10 @@ export class WebDavAdapter implements SyncAdapter {
     this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init))
     const root = trimTrailingSlash(config.baseUrl.trim())
     const path = trimSlashes(config.basePath.trim())
-    this.baseUrl = path ? `${root}/${path}` : root
-    this.blobBaseUrl = `${this.baseUrl}/${BLOBS_DIR}`
+    this.baseDirUrl = path ? `${root}/${path}` : root
+    this.baseUrl = `${this.baseDirUrl}/`
+    this.blobDirUrl = `${this.baseDirUrl}/${BLOBS_DIR}`
+    this.blobBaseUrl = `${this.baseUrl}${BLOBS_DIR}/`
     const token = encodeBase64Utf8(`${config.username}:${config.password}`)
     this.authHeader = `Basic ${token}`
   }
@@ -91,7 +99,7 @@ export class WebDavAdapter implements SyncAdapter {
   }
 
   async getManifest(): Promise<{ bytes: Uint8Array; etag?: string } | null> {
-    const response = await this.send('GET', `${this.baseUrl}/${MANIFEST_FILE}`)
+    const response = await this.send('GET', `${this.baseUrl}${MANIFEST_FILE}`)
     if (response.status === 404 || response.status === 410) {
       return null
     }
@@ -111,7 +119,7 @@ export class WebDavAdapter implements SyncAdapter {
     if (ifMatch) {
       headers['If-Match'] = ifMatch
     }
-    const response = await this.send('PUT', `${this.baseUrl}/${MANIFEST_FILE}`, {
+    const response = await this.send('PUT', `${this.baseUrl}${MANIFEST_FILE}`, {
       headers,
       body: new Blob([toArrayBuffer(bytes)], { type: 'application/json' }),
     })
@@ -123,7 +131,7 @@ export class WebDavAdapter implements SyncAdapter {
   }
 
   async blobExists(hash: string): Promise<boolean> {
-    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const url = `${this.blobBaseUrl}${encodeURIComponent(hash)}`
     const response = await this.send('HEAD', url)
     if (response.status === 200) {
       return true
@@ -147,7 +155,7 @@ export class WebDavAdapter implements SyncAdapter {
 
   async putBlob(hash: string, bytes: Uint8Array): Promise<void> {
     await this.ensureBlobsDir()
-    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const url = `${this.blobBaseUrl}${encodeURIComponent(hash)}`
     const response = await this.send('PUT', url, {
       headers: { 'Content-Type': 'application/octet-stream' },
       body: new Blob([toArrayBuffer(bytes)], { type: 'application/octet-stream' }),
@@ -158,7 +166,7 @@ export class WebDavAdapter implements SyncAdapter {
   }
 
   async getBlob(hash: string): Promise<Uint8Array> {
-    const url = `${this.blobBaseUrl}/${encodeURIComponent(hash)}`
+    const url = `${this.blobBaseUrl}${encodeURIComponent(hash)}`
     const response = await this.send('GET', url)
     if (!response.ok) {
       throw mapStatus(response.status, '下载图片')
@@ -178,7 +186,7 @@ export class WebDavAdapter implements SyncAdapter {
         if (probe.status !== 404) {
           throw mapStatus(probe.status, '检查同步目录')
         }
-        const create = await this.send('MKCOL', this.baseUrl)
+        const create = await this.send('MKCOL', this.baseDirUrl)
         // 405 表示目录已存在（并发创建），视为成功
         if (create.ok || create.status === 405) {
           return
@@ -197,7 +205,7 @@ export class WebDavAdapter implements SyncAdapter {
     if (!this.blobsDirReady) {
       this.blobsDirReady = (async () => {
         await this.ensureBase()
-        const create = await this.send('MKCOL', this.blobBaseUrl)
+        const create = await this.send('MKCOL', this.blobDirUrl)
         if (create.ok || create.status === 405) {
           return
         }

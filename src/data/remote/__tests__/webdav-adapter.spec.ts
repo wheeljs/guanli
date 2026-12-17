@@ -112,6 +112,8 @@ describe('WebDavAdapter', () => {
     const result = await adapter.putManifest(bytes, '"v1"')
     expect(result.etag).toBe('"v2"')
     expect(requests.map((request) => request.method)).toEqual(['PROPFIND', 'MKCOL', 'PUT'])
+    expect(requests[0]?.url).toBe('https://dav.example.com/dav/guanli-data/')
+    expect(requests[1]?.url).toBe('https://dav.example.com/dav/guanli-data')
     const put = requests[2]
     expect(put?.url).toBe('https://dav.example.com/dav/guanli-data/manifest.json')
     expect(put?.headers['if-match']).toBe('"v1"')
@@ -127,6 +129,7 @@ describe('WebDavAdapter', () => {
     })
     await adapter.testConnection()
     expect(requests.map((request) => request.method)).toEqual(['PROPFIND', 'PROPFIND'])
+    expect(requests[0]?.url).toBe('https://dav.example.com/dav/guanli-data/')
     expect(requests[0]?.headers.depth).toBe('0')
   })
 
@@ -168,6 +171,8 @@ describe('WebDavAdapter', () => {
     })
     await adapter.putBlob('hash1', payload)
     expect(requests.map((request) => request.method)).toEqual(['PROPFIND', 'MKCOL', 'PUT'])
+    expect(requests[0]?.url).toBe('https://dav.example.com/dav/guanli-data/')
+    expect(requests[1]?.url).toBe('https://dav.example.com/dav/guanli-data/blobs')
     expect(requests[2]?.url).toBe('https://dav.example.com/dav/guanli-data/blobs/hash1')
     const downloaded = await adapter.getBlob('hash1')
     expect(Array.from(downloaded)).toEqual([1, 2, 3])
