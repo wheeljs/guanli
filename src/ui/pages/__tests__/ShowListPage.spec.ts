@@ -3,6 +3,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import ShowListPage from '@/ui/pages/ShowListPage.vue'
+import { useToasts } from '@/ui/composables/use-toast'
 import { createFakeServices, makeCard, servicesPlugin } from '@/test/fake-services'
 
 function createTestRouter() {
@@ -30,6 +31,7 @@ async function mountListPage(services: ReturnType<typeof createFakeServices>) {
 
 afterEach(() => {
   document.body.innerHTML = ''
+  localStorage.clear()
 })
 
 describe('ShowListPage', () => {
@@ -112,5 +114,107 @@ describe('ShowListPage', () => {
     await wrapper.get('button[aria-label="设置与同步"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/settings')
+  })
+
+  it('视图切换按顺序轮换、提示视图名称并持久化', async () => {
+    const services = createFakeServices({
+      cards: [makeCard({ id: 'past-1', title: '去年那场', stage: 'past' })],
+    })
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+    expect(wrapper.get('[data-view]').attributes('data-view')).toBe('list')
+
+    const expected: [string, string][] = [
+      ['masonry', '瀑布流视图'],
+      ['poster', '海报视图'],
+      ['timeline', '时间线视图'],
+      ['ticket', '纪念票根视图'],
+      ['calendar', '日历视图'],
+      ['list', '列表视图'],
+    ]
+    for (const [mode, label] of expected) {
+      await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-view]').attributes('data-view')).toBe(mode)
+      expect(useToasts().value.at(-1)?.message).toBe(label)
+      expect(localStorage.getItem('guanli:home-view')).toBe(mode)
+    }
+    wrapper.unmount()
+  })
+
+  it('各视图按各自形式展示演出数据和纪念场次徽章', async () => {
+    const services = createFakeServices({
+      cards: [
+        makeCard({
+          id: 'past-1',
+          title: '万物安生时',
+          stage: 'past',
+          startAt: '2026-05-31T19:30',
+          daysSinceStart: 200,
+          memorialText: '第一场演唱会',
+          isMemorial: true,
+        }),
+      ],
+    })
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+    expect(wrapper.text()).toContain('第一场演唱会')
+
+    // 瀑布流
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-view="masonry"] .columns-2').exists()).toBe(true)
+    expect(wrapper.text()).toContain('万物安生时')
+    expect(wrapper.text()).toContain('第一场演唱会')
+
+    // 海报
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-view="poster"] .grid-cols-3').exists()).toBe(true)
+    expect(wrapper.find('[data-view="poster"] a[aria-label="万物安生时"]').exists()).toBe(true)
+
+    // 时间线
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-view="timeline"]').text()).toContain('2026-05-31 周日')
+    expect(wrapper.find('[data-view="timeline"]').text()).toContain('19:30')
+
+    // 纪念票根
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-view="ticket"] .ticket-scallop').exists()).toBe(true)
+    expect(wrapper.text()).toContain('第一场演唱会')
+
+    // 日历
+    await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+    await flushPromises()
+    const calendar = wrapper.get('[data-view="calendar"]')
+    expect(calendar.text()).toContain('2026.05')
+    expect(calendar.text()).toContain('本月小结')
+    expect(calendar.text()).toContain('万物安生时')
+    expect(calendar.get('button[aria-label="31日，1场演出"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+
+    await calendar.get('button[aria-label="下个月"]').trigger('click')
+    await flushPromises()
+    expect(calendar.text()).toContain('2026.06')
+    expect(calendar.text()).toContain('这个月没有演出记录')
+
+    await calendar.get('button[aria-label="上个月"]').trigger('click')
+    await flushPromises()
+    expect(calendar.text()).toContain('2026.05')
+    wrapper.unmount()
+  })
+
+  it('恢复上次选择的视图', async () => {
+    localStorage.setItem('guanli:home-view', 'timeline')
+    const services = createFakeServices({
+      cards: [makeCard({ id: 'past-1', title: '去年那场', stage: 'past' })],
+    })
+    const wrapper = await mountListPage(services)
+    await flushPromises()
+    expect(wrapper.get('[data-view]').attributes('data-view')).toBe('timeline')
+    wrapper.unmount()
   })
 })

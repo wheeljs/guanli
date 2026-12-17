@@ -128,6 +128,11 @@ describe('可访问性 axe 检查（jsdom，关闭依赖布局的对比度规则
     await seedShow(layer)
     const wrapper = await mountPage(ShowListPage, '/', layer)
     await expectNoAxeViolations(wrapper.element, '首页列表')
+    for (const label of ['瀑布流视图', '海报视图', '时间线视图', '纪念票根视图', '日历视图']) {
+      await wrapper.get('button[aria-label^="切换视图"]').trigger('click')
+      await settle()
+      await expectNoAxeViolations(wrapper.element, `首页 · ${label}`)
+    }
   })
 
   it('演出详情（信息 / 歌单）', async () => {

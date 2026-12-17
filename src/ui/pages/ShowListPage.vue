@@ -11,17 +11,24 @@ import EmptyState from '@/ui/components/EmptyState.vue'
 import FilterSheet from '@/ui/components/FilterSheet.vue'
 import IconButton from '@/ui/components/IconButton.vue'
 import MediaImage from '@/ui/components/MediaImage.vue'
+import ShowMemorialBadge from '@/ui/components/ShowMemorialBadge.vue'
+import CalendarShowView from '@/ui/components/show-views/CalendarShowView.vue'
+import MasonryShowView from '@/ui/components/show-views/MasonryShowView.vue'
+import PosterShowView from '@/ui/components/show-views/PosterShowView.vue'
+import TicketShowView from '@/ui/components/show-views/TicketShowView.vue'
+import TimelineShowView from '@/ui/components/show-views/TimelineShowView.vue'
 import { useDataChanged } from '@/ui/composables/use-data-events'
 import { useDictList, useDictVersion } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
 import { errorMessage } from '@/ui/lib/errors'
-import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
+import { cardContainerClass, cardInlineStyle, startDateLabel } from '@/ui/lib/show-card-display'
 import { visibleChips } from '@/domain/chips'
 import { defaultFilterCriteria, type ShowFilterCriteria } from '@/domain/filter'
 import { formatMoney } from '@/domain/money'
 import { STAGE_GROUP_ORDER, STAGE_LABELS, type Stage } from '@/domain/stage'
 import type { ShowCardVM } from '@/data/ports/show'
-import type { CardBg, ChipBarItem, Settings } from '@/domain/types'
+import type { ChipBarItem, Settings } from '@/domain/types'
+import type { IconName } from '@/ui/components/app-icons'
 
 const services = useServices()
 const router = useRouter()
@@ -32,6 +39,60 @@ const FIXED_LABELS: Record<string, string> = {
   upcoming: '待开演',
   pending: '未开售',
   favorites: '收藏夹',
+}
+
+// 首页视图切换
+type HomeViewMode = 'list' | 'masonry' | 'poster' | 'timeline' | 'ticket' | 'calendar'
+
+interface HomeViewOption {
+  value: HomeViewMode
+  label: string
+  icon: IconName
+}
+
+const HOME_VIEWS: readonly HomeViewOption[] = [
+  { value: 'list', label: '列表视图', icon: 'list' },
+  { value: 'masonry', label: '瀑布流视图', icon: 'grid' },
+  { value: 'poster', label: '海报视图', icon: 'image' },
+  { value: 'timeline', label: '时间线视图', icon: 'clock' },
+  { value: 'ticket', label: '纪念票根视图', icon: 'ticket' },
+  { value: 'calendar', label: '日历视图', icon: 'calendar-days' },
+]
+const VIEW_STORAGE_KEY = 'guanli:home-view'
+const DEFAULT_VIEW: HomeViewOption = HOME_VIEWS[0] ?? {
+  value: 'list',
+  label: '列表视图',
+  icon: 'list',
+}
+
+function readStoredViewMode(): HomeViewMode {
+  try {
+    const saved = localStorage.getItem(VIEW_STORAGE_KEY)
+    const matched = HOME_VIEWS.find((view) => view.value === saved)
+    if (matched) {
+      return matched.value
+    }
+  } catch {
+    // localStorage 不可用时退回默认视图
+  }
+  return 'list'
+}
+
+const viewMode = ref<HomeViewMode>(readStoredViewMode())
+const currentView = computed<HomeViewOption>(
+  () => HOME_VIEWS.find((view) => view.value === viewMode.value) ?? DEFAULT_VIEW,
+)
+
+function cycleView(): void {
+  const index = HOME_VIEWS.findIndex((view) => view.value === viewMode.value)
+  const next = HOME_VIEWS[(index + 1) % HOME_VIEWS.length] ?? DEFAULT_VIEW
+  viewMode.value = next.value
+  try {
+    localStorage.setItem(VIEW_STORAGE_KEY, next.value)
+  } catch {
+    // 忽略持久化失败，仅本次切换生效
+  }
+  showToast(next.label)
 }
 
 // 页面设置与快捷状态条
@@ -167,30 +228,6 @@ onMounted(async () => {
   await reloadCards()
 })
 
-// 卡片展示样式
-function startDateLabel(card: ShowCardVM): string {
-  return formatWallLabel(card.startAt, '时间待定')
-}
-
-function cardStyleObject(card: ShowCardVM): Record<string, string> {
-  return cardSurfaceStyle(card.bg)
-}
-
-function cardContainerClass(card: ShowCardVM): string[] {
-  const classes = ['border']
-  if (card.cardStyle === 'emphasis') {
-    classes.push('border-2 font-semibold shadow-md')
-  }
-  if (card.cardStyle === 'faded') {
-    classes.push('opacity-60')
-  }
-  return classes
-}
-
-function borderColor(bg: CardBg, style: ShowCardVM['cardStyle']): string {
-  return style === 'emphasis' ? `${bg.textColor}66` : `${bg.textColor}1f`
-}
-
 // 卡片菜单操作
 const menuCard = ref<ShowCardVM | null>(null)
 const deleteTarget = ref<ShowCardVM | null>(null)
@@ -286,6 +323,12 @@ async function confirmDelete(): Promise<void> {
             variant="plain"
             @click="void router.push('/trash')"
           />
+          <IconButton
+            :icon="currentView.icon"
+            :label="`切换视图（当前：${currentView.label}）`"
+            variant="plain"
+            @click="cycleView"
+          />
         </div>
       </div>
       <nav aria-label="快捷状态" class="px-4 pb-3">
@@ -351,106 +394,145 @@ async function confirmDelete(): Promise<void> {
       </EmptyState>
 
       <template v-else>
-        <section
-          v-for="group in groups"
-          :key="group.stage"
-          class="mb-5"
-          :aria-labelledby="`stage-${group.stage}`"
-        >
-          <div class="mb-2 flex items-baseline justify-between">
-            <h2 :id="`stage-${group.stage}`" class="text-sm font-semibold text-muted-foreground">
-              {{ group.label }}
-            </h2>
-            <span class="text-xs text-muted-foreground">{{ group.cards.length }} 场</span>
-          </div>
-          <ul class="flex flex-col gap-3">
-            <li v-for="card in group.cards" :key="card.id">
-              <article
-                class="relative overflow-hidden rounded-2xl"
-                :class="cardContainerClass(card)"
-                :style="{
-                  ...cardStyleObject(card),
-                  borderColor: borderColor(card.bg, card.cardStyle),
-                }"
-              >
-                <RouterLink :to="`/shows/${card.id}`" class="flex pr-10">
-                  <MediaImage
-                    :hash="card.coverHash"
-                    :alt="`${card.title} 封面`"
-                    class="w-24 shrink-0 self-stretch"
-                  />
-                  <div class="flex min-w-0 flex-1 flex-col gap-1 py-3 pl-3">
-                    <h3
-                      class="line-clamp-2 text-sm leading-snug font-semibold"
-                      :class="card.cardStyle === 'emphasis' ? 'text-base font-bold' : ''"
-                    >
-                      {{ card.title }}
-                    </h3>
-                    <p class="flex items-center gap-1.5 text-xs opacity-80">
-                      <AppIcon name="calendar-days" class="w-3.5 shrink-0" />
-                      <span>{{ startDateLabel(card) }}</span>
-                    </p>
-                    <p class="flex items-center gap-1.5 text-xs opacity-80">
-                      <AppIcon name="location-dot" class="w-3.5 shrink-0" />
-                      <span class="truncate">{{ card.cityLabel }} | {{ card.venueLabel }}</span>
-                    </p>
-                    <p v-if="card.artistLabels.length > 0" class="truncate text-xs opacity-80">
-                      {{ card.artistLabels.join('、') }}
-                    </p>
-                    <p
-                      v-if="card.price || card.channelLabel"
-                      class="flex items-center gap-1.5 text-xs opacity-80"
-                    >
-                      <AppIcon name="ticket" class="w-3.5 shrink-0" />
-                      <span class="truncate">
-                        {{
-                          [
-                            card.channelLabel,
-                            card.price ? formatMoney(card.price, { withCode: true }) : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        }}
-                      </span>
-                    </p>
-                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span
-                        class="rounded-full bg-neutral-500/20 px-2 py-0.5 text-[11px] font-medium"
-                      >
-                        {{ card.statusLabel }}
-                      </span>
-                      <span
-                        v-if="card.stage === 'past' && card.daysSinceStart !== null"
-                        class="rounded-full bg-neutral-500/20 px-2 py-0.5 text-[11px] font-medium"
-                      >
-                        已过去 {{ card.daysSinceStart }} 天
-                      </span>
-                      <span
-                        v-if="settings?.showMemorialBadge && card.isMemorial"
-                        class="rounded-full bg-neutral-500/20 px-2 py-0.5 text-[11px] font-medium"
-                      >
-                        {{ card.memorialText || '纪念场' }}
-                      </span>
-                      <AppIcon
-                        v-if="card.favorited"
-                        name="star"
-                        class="text-[11px] text-amber-300"
-                      />
-                    </div>
-                  </div>
-                </RouterLink>
-                <IconButton
-                  icon="ellipsis"
-                  :label="`更多操作：${card.title}`"
-                  variant="ghost"
-                  size="sm"
-                  class="absolute top-2 right-2 text-current"
-                  @click="menuCard = card"
-                />
-              </article>
-            </li>
-          </ul>
-        </section>
+        <div v-if="viewMode !== 'list'" class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="text-xs font-medium text-muted-foreground">{{ currentView.label }}</h2>
+          <span class="text-xs text-muted-foreground">共 {{ cards.length }} 场</span>
+        </div>
+        <div :data-view="viewMode">
+          <template v-if="viewMode === 'list'">
+            <section
+              v-for="group in groups"
+              :key="group.stage"
+              class="mb-5"
+              :aria-labelledby="`stage-${group.stage}`"
+            >
+              <div class="mb-2 flex items-baseline justify-between">
+                <h2
+                  :id="`stage-${group.stage}`"
+                  class="text-sm font-semibold text-muted-foreground"
+                >
+                  {{ group.label }}
+                </h2>
+                <span class="text-xs text-muted-foreground">{{ group.cards.length }} 场</span>
+              </div>
+              <ul class="flex flex-col gap-3">
+                <li v-for="card in group.cards" :key="card.id">
+                  <article
+                    class="relative overflow-hidden rounded-2xl"
+                    :class="cardContainerClass(card.cardStyle)"
+                    :style="cardInlineStyle(card)"
+                  >
+                    <RouterLink :to="`/shows/${card.id}`" class="flex pr-10">
+                      <div class="relative w-24 shrink-0 self-stretch">
+                        <MediaImage
+                          :hash="card.coverHash"
+                          :alt="`${card.title} 封面`"
+                          class="size-full"
+                        />
+                        <ShowMemorialBadge
+                          :card="card"
+                          :visible="settings?.showMemorialBadge ?? true"
+                          wide
+                        />
+                      </div>
+                      <div class="flex min-w-0 flex-1 flex-col gap-1 py-3 pl-3">
+                        <h3
+                          class="line-clamp-2 text-sm leading-snug font-semibold"
+                          :class="card.cardStyle === 'emphasis' ? 'text-base font-bold' : ''"
+                        >
+                          {{ card.title }}
+                        </h3>
+                        <p class="flex items-center gap-1.5 text-xs opacity-80">
+                          <AppIcon name="calendar-days" class="w-3.5 shrink-0" />
+                          <span>{{ startDateLabel(card) }}</span>
+                        </p>
+                        <p class="flex items-center gap-1.5 text-xs opacity-80">
+                          <AppIcon name="location-dot" class="w-3.5 shrink-0" />
+                          <span class="truncate">{{ card.cityLabel }} | {{ card.venueLabel }}</span>
+                        </p>
+                        <p v-if="card.artistLabels.length > 0" class="truncate text-xs opacity-80">
+                          {{ card.artistLabels.join('、') }}
+                        </p>
+                        <p
+                          v-if="card.price || card.channelLabel"
+                          class="flex items-center gap-1.5 text-xs opacity-80"
+                        >
+                          <AppIcon name="ticket" class="w-3.5 shrink-0" />
+                          <span class="truncate">
+                            {{
+                              [
+                                card.channelLabel,
+                                card.price ? formatMoney(card.price, { withCode: true }) : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')
+                            }}
+                          </span>
+                        </p>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span
+                            class="rounded-full bg-neutral-500/20 px-2 py-0.5 text-[11px] font-medium"
+                          >
+                            {{ card.statusLabel }}
+                          </span>
+                          <span
+                            v-if="card.stage === 'past' && card.daysSinceStart !== null"
+                            class="rounded-full bg-neutral-500/20 px-2 py-0.5 text-[11px] font-medium"
+                          >
+                            已过去 {{ card.daysSinceStart }} 天
+                          </span>
+                          <AppIcon
+                            v-if="card.favorited"
+                            name="star"
+                            class="text-[11px] text-amber-300"
+                          />
+                        </div>
+                      </div>
+                    </RouterLink>
+                    <IconButton
+                      icon="ellipsis"
+                      :label="`更多操作：${card.title}`"
+                      variant="ghost"
+                      size="sm"
+                      class="absolute top-2 right-2 text-current"
+                      @click="menuCard = card"
+                    />
+                  </article>
+                </li>
+              </ul>
+            </section>
+          </template>
+          <MasonryShowView
+            v-else-if="viewMode === 'masonry'"
+            :cards="cards"
+            :show-memorial-badge="settings?.showMemorialBadge ?? true"
+            @menu="menuCard = $event"
+          />
+          <PosterShowView
+            v-else-if="viewMode === 'poster'"
+            :cards="cards"
+            :show-memorial-badge="settings?.showMemorialBadge ?? true"
+            @menu="menuCard = $event"
+          />
+          <TimelineShowView
+            v-else-if="viewMode === 'timeline'"
+            :cards="cards"
+            :show-memorial-badge="settings?.showMemorialBadge ?? true"
+            @menu="menuCard = $event"
+          />
+          <TicketShowView
+            v-else-if="viewMode === 'ticket'"
+            :cards="cards"
+            :show-memorial-badge="settings?.showMemorialBadge ?? true"
+            @menu="menuCard = $event"
+          />
+          <CalendarShowView
+            v-else
+            :cards="cards"
+            :show-memorial-badge="settings?.showMemorialBadge ?? true"
+            @menu="menuCard = $event"
+          />
+        </div>
       </template>
     </main>
 
