@@ -373,13 +373,13 @@ async function confirmDelete(): Promise<void> {
                   borderColor: borderColor(card.bg, card.cardStyle),
                 }"
               >
-                <RouterLink :to="`/shows/${card.id}`" class="flex gap-3 p-3 pr-10">
+                <RouterLink :to="`/shows/${card.id}`" class="flex pr-10">
                   <MediaImage
                     :hash="card.coverHash"
                     :alt="`${card.title} 封面`"
-                    class="size-24 shrink-0 rounded-xl"
+                    class="w-24 shrink-0 self-stretch"
                   />
-                  <div class="flex min-w-0 flex-1 flex-col gap-1">
+                  <div class="flex min-w-0 flex-1 flex-col gap-1 py-3 pl-3">
                     <h3
                       class="line-clamp-2 text-sm leading-snug font-semibold"
                       :class="card.cardStyle === 'emphasis' ? 'text-base font-bold' : ''"

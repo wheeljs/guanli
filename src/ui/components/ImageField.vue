@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import AppIcon from '@/ui/components/AppIcon.vue'
 import IconButton from '@/ui/components/IconButton.vue'
@@ -15,6 +15,10 @@ const props = defineProps<{
 }>()
 
 const model = defineModel<MediaRef | null>({ required: true })
+
+const previewClass = computed(() =>
+  props.kind === 'cover' ? 'aspect-[3/4] w-24' : 'aspect-video w-56 max-w-full',
+)
 
 const services = useServices()
 const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
@@ -55,7 +59,7 @@ function remove(): void {
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <div class="relative size-28 overflow-hidden rounded-xl bg-secondary">
+    <div class="relative overflow-hidden rounded-xl bg-secondary" :class="previewClass">
       <template v-if="model">
         <MediaImage :hash="model.hash" :alt="`${label}预览`" class="size-full" />
         <button
