@@ -81,19 +81,19 @@ pnpm mobile:live:android   # 或 pnpm mobile:live:ios
 
 ### 云端打包、分发与版本检测（GitHub Actions + Releases）
 
-不需要本地安装 Android Studio：推送 `concert-history/**` 改动到 `main` 或 `feature/concert-history`，或在 GitHub Actions 页面手动运行 `Concert History Android`。工作流 `.github/workflows/concert-history-android.yml` 会自动准备 Node 22、pnpm、JDK 21 与 Android SDK 36，执行 `pnpm build`、`cap sync android`、Gradle 构建，并上传 Artifact `guanli-android-<sha>`。
+不需要本地安装 Android Studio：推送 `develop` 分支改动或在 GitHub Actions 页面手动运行 `Android` 工作流。工作流 `.github/workflows/android.yml` 会自动准备 Node 22、pnpm、JDK 21 与 Android SDK 36，执行 `pnpm build`、`cap sync android`、Gradle 构建，并上传 Artifact `guanli-android-<sha>`。
 
-**通过 GitHub Releases 分发**：推送 tag 后自动构建并创建 Release、上传 APK：
+**通过 GitHub Releases 分发**：推送 `v*` tag 后自动构建并创建 Release、上传 APK：
 
 ```bash
-git tag concert-history-v0.1.0
-git push origin concert-history-v0.1.0
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-- tag 构建会使用 `concert-history-v` 后面的版本号作为 Android `versionName`（如 `0.1.0`），普通分支构建读取 `package.json` 的 `version`；`versionCode` 统一使用 workflow run number，持续递增。
-- Release 资产命名为 `guanli-android-<version>.apk`。浏览器打开仓库 Releases 页面即可下载安装（允许未知来源），或 `adb install -r guanli-android-*.apk`。
-- **App 内检测更新**：Android 壳「设置 → 应用版本与更新」会请求 GitHub API（`repos/wheeljs/awesome/releases`），只读取非 draft / 非 prerelease、tag 以 `concert-history-v` 开头且带 `.apk` 资产的最新 Release，与当前 `versionName` 比较；有新版本时显示更新说明并提供「前往 GitHub 下载 APK」外链，由系统浏览器下载安装。不做自动安装、不替换内置资源。仓库必须是公开的（未认证 GitHub API 限制 60 次/小时）；如果 fork 或改仓库名，修改 `src/app/github-release.ts` 里的 `GITHUB_REPO` / `RELEASE_TAG_PREFIX`。
-- 后续发布只需递增 tag 版本号（例如 `concert-history-v0.1.1`）；App 会在数字版本比较后发现新版本。
+- tag 构建会使用 `v` 后面的版本号作为 Android `versionName`（如 `v0.1.0` → `0.1.0`），普通分支构建读取 `package.json` 的 `version`；`versionCode` 统一使用 workflow run number，持续递增。
+- Release 资产命名为 `guanli-android-<version>.apk`。浏览器打开仓库 `wheeljs/guanli` 的 Releases 页面即可下载安装（允许未知来源），或 `adb install -r guanli-android-*.apk`。
+- **App 内检测更新**：Android 壳「设置 → 应用版本与更新」会请求 GitHub API（`repos/wheeljs/guanli/releases`），只读取非 draft / 非 prerelease、tag 以 `v` 开头且带 `.apk` 资产的最新 Release，与当前 `versionName` 比较；有新版本时显示更新说明并提供「前往 GitHub 下载 APK」外链，由系统浏览器下载安装。不做自动安装、不替换内置资源。仓库必须是公开的（未认证 GitHub API 限制 60 次/小时）；如果 fork 或改仓库名，修改 `src/app/github-release.ts` 里的 `GITHUB_REPO` / `RELEASE_TAG_PREFIX`。
+- 后续发布只需递增 tag 版本号（例如 `v0.1.1`）；App 会在数字版本比较后发现新版本。
 
 **签名说明（重要）**：未配置 secrets 时工作流构建 debug APK。GitHub Actions 每次 runner 临时生成的 debug 签名不同，新 APK 无法覆盖安装旧版本（需要先卸载；卸载会清空本机 IndexedDB，可先用 WebDAV 同步或导出 ZIP 备份）。需要长期覆盖升级并保留本地数据时，请在仓库 `Settings → Secrets and variables → Actions` 配置固定 release keystore：
 

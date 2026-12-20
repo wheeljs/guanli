@@ -564,7 +564,7 @@ async function triggerInstall(): Promise<void> {
             {{ updateChecking ? '检查中…' : '检查新版本' }}
           </button>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            检查会读取 GitHub 仓库 wheeljs/awesome 的
+            检查会读取 GitHub 仓库 wheeljs/guanli 的
             Releases；下载后由系统浏览器安装，前后版本使用同一签名即可覆盖安装并保留本地数据。
           </p>
         </section>

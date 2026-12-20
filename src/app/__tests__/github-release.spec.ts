@@ -18,12 +18,12 @@ const releasesPayload = [
     draft: false,
     prerelease: false,
     published_at: '2026-12-18T10:00:00Z',
-    html_url: 'https://github.com/wheeljs/awesome/releases/tag/concert-history-v1.0.3',
+    html_url: 'https://github.com/wheeljs/guanli/releases/tag/v1.0.3',
     assets: [
       {
         name: 'guanli-android-1.0.3.apk',
         browser_download_url:
-          'https://github.com/wheeljs/awesome/releases/download/concert-history-v1.0.3/guanli-android-1.0.3.apk',
+          'https://github.com/wheeljs/guanli/releases/download/v1.0.3/guanli-android-1.0.3.apk',
       },
     ],
   },
@@ -34,7 +34,7 @@ const releasesPayload = [
     draft: false,
     prerelease: false,
     published_at: '2026-12-17T10:00:00Z',
-    html_url: 'https://github.com/wheeljs/awesome/releases/tag/concert-history-v1.0.2',
+    html_url: 'https://github.com/wheeljs/guanli/releases/tag/v1.0.2',
     assets: [],
   },
   {
@@ -73,8 +73,8 @@ describe('github-release', () => {
   })
 
   it('从 tag 中解析版本号', () => {
-    expect(parseReleaseVersion('concert-history-v1.0.3')).toBe('1.0.3')
-    expect(parseReleaseVersion('v1.0.3')).toBe('')
+    expect(parseReleaseVersion('v1.0.3')).toBe('1.0.3')
+    expect(parseReleaseVersion('1.0.3')).toBe('')
     expect(parseReleaseVersion('other-project-v1.0.0')).toBe('')
   })
 
@@ -82,7 +82,7 @@ describe('github-release', () => {
     const releases = parseGithubReleases(releasesPayload)
     expect(releases.map((release) => release.version)).toEqual(['1.0.3', '1.0.2'])
     expect(releases[0]).toMatchObject({
-      tag: 'concert-history-v1.0.3',
+      tag: 'v1.0.3',
       version: '1.0.3',
       name: '观历 1.0.3',
       notes: '修复问题',

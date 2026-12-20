@@ -2,9 +2,9 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { WebDavHttp } from 'capacitor-webdav-http'
 
-/** 分发仓库（monorepo）：发布 Release 时使用 concert-history-v* tag */
-export const GITHUB_REPO = 'wheeljs/awesome'
-export const RELEASE_TAG_PREFIX = 'concert-history-v'
+/** 分发仓库：发布 Release 时使用 v* tag（如 v0.1.0） */
+export const GITHUB_REPO = 'wheeljs/guanli'
+export const RELEASE_TAG_PREFIX = 'v'
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`
 export const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`
 
