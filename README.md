@@ -3,7 +3,6 @@
 个人观演记录 App：记录看过的每一场演出、歌单与感受。移动端优先的本地优先 Web App，数据存本机 IndexedDB，通过用户自己的 WebDAV 同步。
 
 - 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome + Capacitor 8（Android / iOS 壳）
-- 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
 - 当前进度：M7 多标签页数据变更通知完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出 / M6 懒加载图片与文档验收清单 / M7 BroadcastChannel 跨标签页刷新字典缓存与当前页面）；首页支持列表 / 瀑布流 / 海报 / 时间线 / 纪念票根 / 日历六种视图，右上角切换并记住上次选择；Android 壳通过 GitHub Releases 分发并支持 App 内检查更新
 
 ## 开发
