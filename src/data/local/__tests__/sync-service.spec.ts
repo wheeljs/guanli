@@ -319,6 +319,47 @@ describe('LocalSyncService', () => {
     expect(status.lastError).toContain('已被其他设备更新')
   })
 
+  it('图片同步：首次直接上传，后续同步不重复 HEAD；只有新增图片才检查一次远端', async () => {
+    const adapter = new MemoryAdapter()
+    const layer = await createLayer(adapter)
+    const refA = await layer.media.save(new Blob(['a']), 'cover')
+    const show = await seedShow(layer, { title: '两张封面替换', cover: refA })
+    await layer.sync.saveConfig(config)
+    const blobExistsCount = () =>
+      adapter.calls.filter((call) => call.startsWith('blobExists:')).length
+
+    const first = await layer.sync.syncNow()
+    expect(first.blobsUploaded).toBe(1)
+    expect(adapter.putBlobCount).toBe(1)
+    expect(blobExistsCount()).toBe(0)
+
+    const second = await layer.sync.syncNow()
+    expect(second.blobsUploaded).toBe(0)
+    expect(adapter.putBlobCount).toBe(1)
+    expect(blobExistsCount()).toBe(0)
+
+    const refB = await layer.media.save(new Blob(['b']), 'cover')
+    await layer.shows.update(show.id, { cover: refB })
+    const third = await layer.sync.syncNow()
+    expect(third.blobsUploaded).toBe(1)
+    expect(adapter.putBlobCount).toBe(2)
+    expect(blobExistsCount()).toBe(1)
+
+    const fourth = await layer.sync.syncNow()
+    expect(fourth.blobsUploaded).toBe(0)
+    expect(adapter.putBlobCount).toBe(2)
+    expect(blobExistsCount()).toBe(1)
+
+    // 远端被清空（manifest 消失）时清掉缓存，直接重传，不浪费 HEAD
+    adapter.manifestBytes = null
+    adapter.etag = null
+    adapter.blobs.clear()
+    const fifth = await layer.sync.syncNow()
+    expect(fifth.blobsUploaded).toBe(1)
+    expect(adapter.putBlobCount).toBe(3)
+    expect(blobExistsCount()).toBe(1)
+  })
+
   it('图片同步：仅上传被引用且远端缺失的 blob；新设备按需懒下载', async () => {
     const adapter = new MemoryAdapter()
     const layerA = await createLayer(adapter)
@@ -358,6 +399,10 @@ describe('LocalSyncService', () => {
     // 再次读取不再下载
     await layerB.media.get(ref.hash)
     expect(adapter.getBlobCount).toBe(1)
+
+    // 设备 B 已从远端下载过该图，再次同步不再 HEAD 检查
+    await layerB.sync.syncNow()
+    expect(adapter.calls.filter((call) => call === `blobExists:${ref.hash}`)).toHaveLength(0)
   })
 
   it('关闭图片同步时只同步元数据，不上传 blob', async () => {

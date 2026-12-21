@@ -36,7 +36,7 @@ src/
 
 - 数据默认只保存在本机浏览器 IndexedDB（Dexie 数据库 `guanli`）；在「首页右上角齿轮 → 设置」配置自己的 WebDAV（地址、账号、应用密码、同步目录）后才会同步。
 - 远端布局：`<basePath>/manifest.json`（全量规范化快照：shows / artists / enums / media / settings / tombstones）与 `<basePath>/blobs/<sha256>`（封面与座位图）。目录不存在时自动创建。
-- 同步算法：GET manifest → 记录级 LWW 合并（`updatedAt` 较新者胜出，平局按 `deviceId` 字典序；墓碑 `purgedAt` 晚于记录则删除）→ 写回本地 → 上传被引用且远端缺失的 blob → PUT manifest（携带 `If-Match`，412 时重拉合并重试，最多 3 次）。
+- 同步算法：GET manifest → 记录级 LWW 合并（`updatedAt` 较新者胜出，平局按 `deviceId` 字典序；墓碑 `purgedAt` 晚于记录则删除）→ 写回本地 → 上传被引用且远端缺失的 blob → PUT manifest（携带 `If-Match`，412 时重拉合并重试，最多 3 次）。已上传成功或从远端下载过的图片 hash 会缓存在本机 `syncState`（按服务地址/目录/账号区分），后续同步直接跳过 HEAD 检查；只有新图片才会 HEAD 确认一次再上传，远端 manifest 被清空时自动重置缓存。
 - 触发：设置页「立即同步」；本地写操作后 30 秒防抖自动推送；应用回到前台或网络恢复时尝试同步。
 - 图片懒下载：同步只拉元数据，首次显示本地缺失的图片时再从远端按需下载。
 - 设置项按 `settingsUpdatedAt` 做 LWW（修改设置时写入时间戳）。

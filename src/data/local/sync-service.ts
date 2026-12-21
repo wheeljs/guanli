@@ -30,7 +30,20 @@ import type {
 import type { DictService } from '@/data/ports/dict'
 
 const CONFIG_KEY = 'webdavConfig'
+const SYNCED_BLOBS_KEY = 'syncedBlobs'
 const MAX_ATTEMPTS = 3
+
+interface SyncedBlobsState {
+  remoteKey: string
+  hashes: Set<string>
+}
+
+/** 按远端目标区分已确认上传的图片，避免切换数据源后误跳过上传 */
+function remoteKeyOf(config: WebDavConfig): string {
+  const baseUrl = config.baseUrl.trim().replace(/\/+$/, '')
+  const basePath = config.basePath.trim().replace(/^\/+|\/+$/g, '')
+  return `${baseUrl}|${basePath}|${config.username.trim().toLowerCase()}`
+}
 
 export interface LocalSyncServiceOptions {
   adapterFactory?: (config: WebDavConfig) => SyncAdapter
@@ -99,7 +112,7 @@ interface LocalSide extends SnapshotCollections {
 /**
  * 本地同步服务：
  * - 配置与同步状态存放在 syncState 表（密码明文存本机 IndexedDB，界面需说明）
- * - 一次同步：GET manifest → 合并（记录级 LWW + 墓碑）→ 写回本地 → 上传缺失 blob → PUT manifest（If-Match，412 最多重试 3 次）
+ * - 一次同步：GET manifest → 合并（记录级 LWW + 墓碑）→ 写回本地 → 上传缺失 blob（缓存已确认存在的 hash，避免每次同步逐张 HEAD）→ PUT manifest（If-Match，412 最多重试 3 次）
  * - 图片懒下载：媒体读取本地缺失时通过 downloadBlob 按需从远端拉取
  */
 export class LocalSyncService implements SyncService {
@@ -207,6 +220,7 @@ export class LocalSyncService implements SyncService {
     try {
       const bytes = await this.adapterFactory(config).getBlob(hash)
       await this.db.blobs.put({ hash, data: bytesToArrayBuffer(bytes) })
+      await this.rememberRemoteBlob(config, hash).catch(() => undefined)
       return true
     } catch {
       return false
@@ -256,11 +270,18 @@ export class LocalSyncService implements SyncService {
       throw new AppError('validation', '请先在设置中配置 WebDAV 数据源')
     }
     const adapter = this.adapterFactory(config)
+    const syncedBlobs = await this.loadSyncedBlobState(config)
     let lastPrecondition: AppError | null = null
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const remoteRaw = await adapter.getManifest()
       const remoteManifest = remoteRaw ? this.parseManifest(remoteRaw.bytes) : null
+      let syncedBlobsChanged = false
+      if (!remoteRaw && syncedBlobs.hashes.size > 0) {
+        // 远端没有 manifest（首次使用或被清空），旧的已上传记录可能已失效，重新按需上传
+        syncedBlobs.hashes.clear()
+        syncedBlobsChanged = true
+      }
       const deviceId = await getOrCreateDeviceId(this.db)
       const local = await this.readLocalSide(deviceId)
       const localSettingsAt = (await getSyncStateValue<string>(this.db, 'settingsUpdatedAt')) ?? ''
@@ -311,12 +332,22 @@ export class LocalSyncService implements SyncService {
           if (!row) {
             continue
           }
-          if (await adapter.blobExists(hash)) {
+          if (syncedBlobs.hashes.has(hash)) {
+            continue
+          }
+          if (remoteRaw && (await adapter.blobExists(hash))) {
+            syncedBlobs.hashes.add(hash)
+            syncedBlobsChanged = true
             continue
           }
           await adapter.putBlob(hash, new Uint8Array(row.data))
           blobsUploaded += 1
+          syncedBlobs.hashes.add(hash)
+          syncedBlobsChanged = true
         }
+      }
+      if (syncedBlobsChanged) {
+        await this.saveSyncedBlobState(syncedBlobs)
       }
 
       const nowIso = this.now()
@@ -358,6 +389,39 @@ export class LocalSyncService implements SyncService {
       throw new AppError('validation', '远端 manifest.json 不是有效的 JSON')
     }
     return validateManifest(parsed)
+  }
+
+  private async loadSyncedBlobState(config: WebDavConfig): Promise<SyncedBlobsState> {
+    const remoteKey = remoteKeyOf(config)
+    const stored = await getSyncStateValue<unknown>(this.db, SYNCED_BLOBS_KEY)
+    const hashes = new Set<string>()
+    if (stored && typeof stored === 'object') {
+      const record = stored as { remoteKey?: unknown; hashes?: unknown }
+      if (record.remoteKey === remoteKey && Array.isArray(record.hashes)) {
+        for (const hash of record.hashes) {
+          if (typeof hash === 'string' && hash) {
+            hashes.add(hash)
+          }
+        }
+      }
+    }
+    return { remoteKey, hashes }
+  }
+
+  private async saveSyncedBlobState(state: SyncedBlobsState): Promise<void> {
+    await setSyncStateValue(this.db, SYNCED_BLOBS_KEY, {
+      remoteKey: state.remoteKey,
+      hashes: Array.from(state.hashes),
+    })
+  }
+
+  private async rememberRemoteBlob(config: WebDavConfig, hash: string): Promise<void> {
+    const state = await this.loadSyncedBlobState(config)
+    if (state.hashes.has(hash)) {
+      return
+    }
+    state.hashes.add(hash)
+    await this.saveSyncedBlobState(state)
   }
 
   private async readLocalSide(deviceId: string): Promise<LocalSide> {
