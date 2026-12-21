@@ -44,15 +44,6 @@ async function bootstrap(): Promise<void> {
     })
   }
   window.addEventListener('online', trySync)
-
-  // 生产环境 Web 端注册 Service Worker（应用壳离线缓存）；原生壳自带本地资源，不注册
-  if (import.meta.env.PROD && !nativePlatform && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      void navigator.serviceWorker
-        .register(`${import.meta.env.BASE_URL}sw.js`)
-        .catch(() => undefined)
-    })
-  }
 }
 
 void bootstrap()

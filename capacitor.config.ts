@@ -22,6 +22,8 @@ const config: CapacitorConfig = {
     SystemBars: {
       insetsHandling: 'css',
       initialViewportFitValueHint: 'cover',
+      // 应用固定浅色主题：强制深色状态栏 / 导航栏图标，避免系统深色模式下白字不可见
+      style: 'LIGHT',
     },
   },
 }

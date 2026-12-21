@@ -64,7 +64,7 @@ afterEach(() => {
 describe('SettingsPage', () => {
   it('未配置时展示空表单与“尚未同步”，立即同步按钮不可用', async () => {
     const { wrapper } = await setup(new FakeSyncService())
-    expect(wrapper.text()).toContain('WebDAV 数据源')
+    expect(wrapper.text()).toContain('同步网盘')
     expect(wrapper.text()).toContain('未配置')
     expect(wrapper.text()).toContain('尚未同步')
     expect((wrapper.get('#settings-base-url').element as HTMLInputElement).value).toBe('')
@@ -127,7 +127,7 @@ describe('SettingsPage', () => {
       basePath: 'guanli-data',
       syncBlobs: false,
     })
-    expect(lastToast()).toBe('已保存数据源配置')
+    expect(lastToast()).toBe('已保存同步设置')
     expect(wrapper.text()).toContain('已配置')
   })
 
@@ -194,13 +194,13 @@ describe('SettingsPage', () => {
       services.exporter.importZip = importZip
 
       // 导出
-      const exportButton = wrapper.findAll('button').find((b) => b.text() === '导出 ZIP 备份')
+      const exportButton = wrapper.findAll('button').find((b) => b.text() === '导出备份')
       await exportButton?.trigger('click')
       await flushPromises()
       expect(exportZip).toHaveBeenCalledTimes(1)
       expect(createObjectURL).toHaveBeenCalledTimes(1)
       expect(anchorClick).toHaveBeenCalledTimes(1)
-      expect(lastToast()).toBe('已导出 ZIP 备份')
+      expect(lastToast()).toBe('已导出备份')
 
       // 选择文件 → 合并导入
       const file = new File(['zip-bytes'], 'backup.zip', { type: 'application/zip' })
@@ -221,7 +221,7 @@ describe('SettingsPage', () => {
       await flushPromises()
       expect(importZip).toHaveBeenCalledTimes(1)
       expect(importZip).toHaveBeenLastCalledWith(file, 'merge')
-      expect(lastToast()).toContain('已导入：2 场演出、1 位艺人、5 个枚举项、1 张图片')
+      expect(lastToast()).toBe('已导入：2 场演出、1 位艺人、1 张图片')
 
       // 再次选择文件 → 覆盖导入需二次确认
       await selectImportFile()

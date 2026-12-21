@@ -14,7 +14,6 @@ import ChipGroup from '@/ui/components/ChipGroup.vue'
 import ConfirmDialog from '@/ui/components/ConfirmDialog.vue'
 import FormField from '@/ui/components/FormField.vue'
 import TextField from '@/ui/components/TextField.vue'
-import { usePwaInstall } from '@/ui/composables/use-pwa-install'
 import { showToast } from '@/ui/composables/use-toast'
 import { errorMessage } from '@/ui/lib/errors'
 import { formatIsoDateTime } from '@/ui/lib/format'
@@ -28,7 +27,6 @@ const APP_VERSION = '0.1.0'
 
 const services = useServices()
 const androidNative = Capacitor.getPlatform() === 'android'
-const { canInstall, installed, install } = usePwaInstall()
 
 // 数据源配置加载
 const loading = ref(true)
@@ -102,7 +100,7 @@ async function testConnection(): Promise<void> {
     return
   }
   if (!baseUrl.value.trim()) {
-    showToast('请先填写 WebDAV 服务地址', 'error')
+    showToast('请先填写同步网盘的服务地址', 'error')
     return
   }
   testing.value = true
@@ -121,13 +119,13 @@ async function saveConfig(): Promise<void> {
     return
   }
   if (!baseUrl.value.trim()) {
-    showToast('请先填写 WebDAV 服务地址', 'error')
+    showToast('请先填写同步网盘的服务地址', 'error')
     return
   }
   saving.value = true
   try {
     await services.sync.saveConfig(formToConfig())
-    showToast('已保存数据源配置', 'success')
+    showToast('已保存同步设置', 'success')
     await refreshStatus()
   } catch (error) {
     showToast(errorMessage(error, '保存失败'), 'error')
@@ -144,7 +142,7 @@ async function syncNow(): Promise<void> {
     return
   }
   if (!status.value?.configured) {
-    showToast('请先保存 WebDAV 数据源配置', 'error')
+    showToast('请先保存同步设置', 'error')
     return
   }
   syncing.value = true
@@ -179,7 +177,7 @@ async function exportZip(): Promise<void> {
     link.click()
     link.remove()
     globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    showToast('已导出 ZIP 备份', 'success')
+    showToast('已导出备份', 'success')
   } catch (error) {
     showToast(errorMessage(error, '导出失败'), 'error')
   } finally {
@@ -244,10 +242,7 @@ async function runImport(mode: ImportMode): Promise<void> {
   try {
     const result = await services.exporter.importZip(file, mode)
     const imagePart = result.blobs > 0 ? `、${result.blobs} 张图片` : ''
-    showToast(
-      `已导入：${result.shows} 场演出、${result.artists} 位艺人、${result.enums} 个枚举项${imagePart}`,
-      'success',
-    )
+    showToast(`已导入：${result.shows} 场演出、${result.artists} 位艺人${imagePart}`, 'success')
     await refresh()
   } catch (error) {
     showToast(errorMessage(error, '导入失败'), 'error')
@@ -295,14 +290,6 @@ async function checkForUpdate(): Promise<void> {
     await refreshAppVersion()
   }
 }
-
-// 安装到桌面
-async function triggerInstall(): Promise<void> {
-  const accepted = await install()
-  if (accepted) {
-    showToast('已安装到桌面', 'success')
-  }
-}
 </script>
 
 <template>
@@ -321,13 +308,18 @@ async function triggerInstall(): Promise<void> {
           class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
         >
           <div>
-            <h2 id="settings-sync-heading" class="text-sm font-semibold">WebDAV 数据源</h2>
+            <h2 id="settings-sync-heading" class="text-sm font-semibold">同步网盘</h2>
             <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              数据默认只保存在本机；配置自己的 WebDAV 后可多设备同步，不需要注册账号。
+              数据默认只保存在这台设备上；填写网盘提供的连接信息后，可在多台设备间同步。
             </p>
           </div>
 
-          <FormField label="服务地址" for-id="settings-base-url" required>
+          <FormField
+            label="服务地址"
+            for-id="settings-base-url"
+            hint="坚果云填 https://dav.jianguoyun.com/dav/，pCloud 填对应地区的服务地址"
+            required
+          >
             <TextField
               id="settings-base-url"
               v-model="baseUrl"
@@ -339,14 +331,14 @@ async function triggerInstall(): Promise<void> {
             <TextField
               id="settings-username"
               v-model="username"
-              placeholder="WebDAV 登录账号"
+              placeholder="网盘登录邮箱"
               :maxlength="120"
             />
           </FormField>
           <FormField
             label="应用密码"
             for-id="settings-password"
-            hint="坚果云等服务请填写应用密码而非登录密码"
+            hint="坚果云等服务请填写单独生成的应用密码，不是登录密码"
           >
             <TextField
               id="settings-password"
@@ -359,7 +351,7 @@ async function triggerInstall(): Promise<void> {
           <FormField
             label="同步目录"
             for-id="settings-base-path"
-            hint="远端存放同步数据与图片的目录，默认 guanli-data，不存在时自动创建"
+            hint="同步数据保存在网盘中的文件夹名，默认 guanli-data，不存在会自动创建"
           >
             <TextField
               id="settings-base-path"
@@ -373,7 +365,7 @@ async function triggerInstall(): Promise<void> {
             <div class="min-w-0">
               <p class="text-sm font-medium">同步图片</p>
               <p class="text-xs text-muted-foreground">
-                上传封面与场馆座位图到远端；关闭后只同步文字元数据，其他设备按需下载
+                同时同步封面和场馆座位图；关闭后只同步文字记录，图片不会上传或下载
               </p>
             </div>
             <AppSwitch v-model="syncBlobs" label="同步图片（封面与座位图）" />
@@ -407,7 +399,7 @@ async function triggerInstall(): Promise<void> {
           <h2 id="settings-status-heading" class="text-sm font-semibold">同步状态</h2>
           <dl class="flex flex-col gap-2 text-sm">
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted-foreground">数据源</dt>
+              <dt class="text-muted-foreground">同步网盘</dt>
               <dd>{{ status?.configured ? '已配置' : '未配置' }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
@@ -423,8 +415,7 @@ async function triggerInstall(): Promise<void> {
             上次同步失败：{{ status.lastError }}
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            同步会合并远端与本机记录，并上传缺失图片；本地改动会在 30
-            秒内自动同步，回到前台也会尝试同步。
+            本地改动会自动尝试同步，回到应用时也会同步；多台设备的记录会自动合并。
           </p>
           <button
             type="button"
@@ -442,17 +433,16 @@ async function triggerInstall(): Promise<void> {
           class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
         >
           <div>
-            <h2 id="settings-backup-heading" class="text-sm font-semibold">ZIP 导出 / 导入</h2>
+            <h2 id="settings-backup-heading" class="text-sm font-semibold">备份与恢复</h2>
             <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              导出包含全部演出、艺人、枚举、设置与图片的 ZIP
-              备份；导入支持合并或覆盖，不依赖任何数据源。
+              导出全部演出、歌单、图片和设置作为备份；导入时可选择合并或覆盖本机数据，换设备、重装时都能恢复。
             </p>
           </div>
           <input
             ref="importInput"
             type="file"
             accept="application/zip,.zip"
-            aria-label="选择 ZIP 备份文件"
+            aria-label="选择备份文件"
             tabindex="-1"
             class="sr-only"
             @change="onImportFileChange"
@@ -464,7 +454,7 @@ async function triggerInstall(): Promise<void> {
               :disabled="exporting"
               @click="void exportZip()"
             >
-              {{ exporting ? '导出中…' : '导出 ZIP 备份' }}
+              {{ exporting ? '导出中…' : '导出备份' }}
             </button>
             <button
               type="button"
@@ -472,7 +462,7 @@ async function triggerInstall(): Promise<void> {
               :disabled="importing"
               @click="chooseImportFile"
             >
-              {{ importing ? '导入中…' : '导入 ZIP 备份' }}
+              {{ importing ? '导入中…' : '导入备份' }}
             </button>
           </div>
         </section>
@@ -485,7 +475,7 @@ async function triggerInstall(): Promise<void> {
           <span class="min-w-0">
             <span class="block text-sm font-medium">页面字段配置</span>
             <span class="block text-xs text-muted-foreground">
-              配置新建 / 编辑页与详情页展示的字段及顺序
+              选择新建、编辑和详情页要显示的字段，并调整顺序
             </span>
           </span>
           <AppIcon name="chevron-right" class="shrink-0 text-xs text-muted-foreground" />
@@ -498,9 +488,9 @@ async function triggerInstall(): Promise<void> {
           class="flex flex-col gap-3 rounded-2xl bg-surface p-4"
         >
           <div>
-            <h2 id="settings-version-heading" class="text-sm font-semibold">应用版本与更新</h2>
+            <h2 id="settings-version-heading" class="text-sm font-semibold">检查更新</h2>
             <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              安装包通过 GitHub Releases 分发；这里只检查新版本并跳转下载，不做自动热更新。
+              查看是否有新版本可用；有新版本时会打开浏览器下载安装。
             </p>
           </div>
           <dl class="flex flex-col gap-2 text-sm">
@@ -542,18 +532,16 @@ async function triggerInstall(): Promise<void> {
                 :href="githubUpdate.latest.apkUrl"
                 class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground active:bg-brand-strong"
               >
-                前往 GitHub 下载 APK
+                下载新版本
               </a>
               <a
                 :href="githubUpdate.latest.pageUrl || GITHUB_RELEASES_PAGE"
                 class="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-primary underline-offset-2 hover:underline"
               >
-                在浏览器中查看 Release
+                查看版本详情
               </a>
             </template>
-            <p v-else class="text-muted-foreground">
-              暂未找到带 APK 的 Release，可前往 GitHub Releases 页面查看。
-            </p>
+            <p v-else class="text-muted-foreground">暂时没有可下载的新版本，请稍后再试。</p>
           </div>
           <button
             type="button"
@@ -564,8 +552,7 @@ async function triggerInstall(): Promise<void> {
             {{ updateChecking ? '检查中…' : '检查新版本' }}
           </button>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            检查会读取 GitHub 仓库 wheeljs/guanli 的
-            Releases；下载后由系统浏览器安装，前后版本使用同一签名即可覆盖安装并保留本地数据。
+            下载后用浏览器安装即可，新版本不会清空本机数据。
           </p>
         </section>
 
@@ -576,29 +563,14 @@ async function triggerInstall(): Promise<void> {
         >
           <h2 id="settings-about-heading" class="text-sm font-semibold">关于观历</h2>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            版本 {{ APP_VERSION }}（一期）。个人观演记录工具：记录看过的每一场演出、歌单与感受。
+            版本 {{ APP_VERSION }}。个人观演记录工具：记录看过的每一场演出、歌单与感受。
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            数据与隐私：数据默认只保存在本机浏览器。WebDAV
-            应用密码也保存在本机（不进入系统钥匙串），请仅在可信设备上使用并开启
-            HTTPS；一期不启用端到端加密，网盘服务商可见同步内容。
+            数据默认只保存在这台设备上；同步使用的账号和密码也保存在本机，请只在自己的设备上使用。同步内容会保存在你选择的网盘中。
           </p>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            同步限制：同一场演出在两台设备同时修改时，较早的一次修改可能被覆盖（不影响本地其他数据）。
+            同一场演出在两台设备同时修改时，以较晚保存的一次为准。
           </p>
-          <p class="text-xs leading-relaxed text-muted-foreground">
-            安装到桌面：通过浏览器菜单选择「添加到主屏幕」可离线使用；Chromium
-            浏览器也可点击下方按钮安装。
-          </p>
-          <button
-            v-if="canInstall"
-            type="button"
-            class="min-h-11 w-full rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground active:bg-secondary/70"
-            @click="void triggerInstall()"
-          >
-            安装到桌面
-          </button>
-          <p v-else-if="installed" class="text-xs font-medium text-primary">已安装到桌面</p>
         </section>
       </template>
     </main>
@@ -606,7 +578,7 @@ async function triggerInstall(): Promise<void> {
     <!-- 导入方式选择 -->
     <BottomSheet
       v-model:open="importSheetOpen"
-      title="导入 ZIP 备份"
+      title="导入备份"
       :description="pendingImportFile ? `文件：${pendingImportFile.name}` : undefined"
     >
       <div class="flex flex-col gap-4 pb-2">
@@ -626,8 +598,8 @@ async function triggerInstall(): Promise<void> {
           >
             {{
               importMode === 'replace'
-                ? '覆盖：清空本机现有演出、艺人、枚举、设置与图片后导入备份内容，需要再次确认。'
-                : '合并：按 id 与更新时间合并，本机较新的记录与备份中较新的记录都会保留。'
+                ? '覆盖：先清空本机现有的全部数据，再导入备份内容，需要再次确认。'
+                : '合并：保留本机和备份中较新的内容，两边独有的记录都会保留。'
             }}
           </p>
         </div>
@@ -654,7 +626,7 @@ async function triggerInstall(): Promise<void> {
     <ConfirmDialog
       v-model:open="replaceConfirmOpen"
       title="覆盖导入确认"
-      message="覆盖导入会清空本机现有全部演出、歌单、枚举、设置与图片，然后载入备份内容，且无法撤销。确定继续吗？"
+      message="覆盖导入会清空本机现有的全部演出、歌单、设置和图片，再导入备份内容，且无法撤销。确定继续吗？"
       confirm-text="清空并导入"
       destructive
       :loading="importing"

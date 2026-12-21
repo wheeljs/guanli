@@ -138,18 +138,18 @@ function trimSlashes(value: string): string {
 /** 把 HTTP 状态码映射为统一的 AppError 文案（401/403 → auth、507 → quota 等） */
 function mapStatus(status: number, action: string): AppError {
   if (status === 401 || status === 403) {
-    return new AppError('auth', 'WebDAV 认证失败，请检查账号与应用密码')
+    return new AppError('auth', '网盘认证失败，请检查账号和应用密码')
   }
   if (status === 412) {
     return new AppError('precondition', '远端数据已被其他设备更新，需要重新合并')
   }
   if (status === 507) {
-    return new AppError('quota', 'WebDAV 空间不足，无法上传')
+    return new AppError('quota', '网盘空间不足，无法上传')
   }
   if (status === 404) {
     return new AppError('notFound', `远端资源不存在（${action}）`)
   }
-  return new AppError('network', `WebDAV 请求失败：${action}（HTTP ${status}）`)
+  return new AppError('network', `网络请求失败：${action}（HTTP ${status}）`)
 }
 
 type FetchLike = typeof fetch
@@ -365,8 +365,8 @@ export class WebDavAdapter implements SyncAdapter {
       }
       const detail = truncateDetail(describeTransportError(error))
       const message = detail
-        ? `网络异常：无法连接 WebDAV 服务（${detail}）`
-        : '网络异常：无法连接 WebDAV 服务'
+        ? `网络异常：无法连接同步网盘（${detail}）`
+        : '网络异常：无法连接同步网盘'
       throw new AppError('network', message, { cause: error })
     }
   }

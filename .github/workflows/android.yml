@@ -69,8 +69,10 @@ jobs:
           VERSION_NAME="$(node -p "require('../package.json').version")"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION_NAME="${GITHUB_REF_NAME#v}"
+            APK_NAME="guanli-${VERSION_NAME}.apk"
+          else
+            APK_NAME="guanli-${GITHUB_SHA:0:9}.apk"
           fi
-          APK_NAME="guanli-android-${VERSION_NAME}.apk"
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "==> Building signed release APK ${VERSION_NAME}"
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/guanli-release.keystore"
@@ -107,8 +109,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: guanli-android-${{ github.sha }}
-          path: guanli-android-*.apk
+          name: guanli-${{ github.sha }}
+          path: guanli-*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -116,5 +118,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: guanli-android-*.apk
+          files: guanli-*.apk
           generate_release_notes: true

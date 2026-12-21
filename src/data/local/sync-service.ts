@@ -182,7 +182,7 @@ export class LocalSyncService implements SyncService {
   async testConnection(config?: WebDavConfig): Promise<void> {
     const resolved = config ?? (await this.getConfig())
     if (!resolved || !resolved.baseUrl.trim()) {
-      throw new AppError('validation', '请先填写 WebDAV 服务地址')
+      throw new AppError('validation', '请先填写同步网盘的服务地址')
     }
     const adapter = this.adapterFactory(normalizeConfig(resolved))
     await adapter.testConnection()
@@ -267,7 +267,7 @@ export class LocalSyncService implements SyncService {
   private async runSync(): Promise<SyncOutcome> {
     const config = await this.getConfig()
     if (!config || !config.baseUrl.trim()) {
-      throw new AppError('validation', '请先在设置中配置 WebDAV 数据源')
+      throw new AppError('validation', '请先在设置中配置同步网盘')
     }
     const adapter = this.adapterFactory(config)
     const syncedBlobs = await this.loadSyncedBlobState(config)

@@ -48,14 +48,14 @@ async function fetchJsonDefault(url: string): Promise<unknown> {
   if (Capacitor.isNativePlatform()) {
     const response = await WebDavHttp.request({ url, method: 'GET', headers })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`GitHub 请求失败（HTTP ${response.status}）`)
+      throw new Error(`获取版本信息失败（HTTP ${response.status}）`)
     }
     const text = new TextDecoder().decode(decodeBase64(response.body)).replace(/^\uFEFF/, '')
     return JSON.parse(text) as unknown
   }
   const response = await fetch(url, { headers })
   if (!response.ok) {
-    throw new Error(`GitHub 请求失败（HTTP ${response.status}）`)
+    throw new Error(`获取版本信息失败（HTTP ${response.status}）`)
   }
   return (await response.json()) as unknown
 }

@@ -4,7 +4,7 @@
 
 - 技术栈：Vue 3 + Vite + TypeScript + TailwindCSS v4 + shadcn-vue(Reka UI) + Pinia + Dexie + FontAwesome + Capacitor 8（Android / iOS 壳）
 - 完整业务规则与技术方案：见 `~/Documents/演迹/docs/演迹一期技术方案.md`（不在本仓库内）
-- 当前进度：M7 多标签页数据变更通知完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出、PWA / M6 懒加载图片、离线壳与文档验收清单 / M7 BroadcastChannel 跨标签页刷新字典缓存与当前页面）；首页支持列表 / 瀑布流 / 海报 / 时间线 / 纪念票根 / 日历六种视图，右上角切换并记住上次选择
+- 当前进度：M7 多标签页数据变更通知完成（M0 脚手架 / M1 领域层 / M2 数据层 / M3 首页·筛选·回收站·字段配置·新建编辑·详情 / M4 歌单编辑页签与全部弹层 / M5 WebDAV 同步与设置页、ZIP 导入导出 / M6 懒加载图片与文档验收清单 / M7 BroadcastChannel 跨标签页刷新字典缓存与当前页面）；首页支持列表 / 瀑布流 / 海报 / 时间线 / 纪念票根 / 日历六种视图，右上角切换并记住上次选择；Android 壳通过 GitHub Releases 分发并支持 App 内检查更新
 
 ## 开发
 
@@ -43,7 +43,6 @@ src/
 - ZIP 备份：导出 `manifest.json + blobs/`；导入支持合并（merge）或覆盖（replace，二次确认）。
 - 开发期 WebDAV 代理（仅 dev，缓解浏览器 CORS）：启动前设置环境变量 `WEBDAV_PROXY_TARGET=https://dav.example.com`，`pnpm dev` 后把服务地址填为 `/webdav-proxy/...` 即可转发。代理会把远端返回的同源绝对重定向（如目录补斜杠 301）改写回 `/webdav-proxy` 路径，避免浏览器跳到真实域名后触发 CORS 预检失败。移动端原生壳内改走原生 HTTP（见下节），不再需要代理。
 - 隐私边界：WebDAV 应用密码以明文存在本机 IndexedDB（浏览器没有系统钥匙串），请仅在可信设备使用并开启 HTTPS；一期不启用端到端加密（`data/sync/codec.ts` 已预留 Codec 接口），网盘服务商可见明文内容；同步采用记录级 LWW，不做字段级合并。
-- PWA：`public/manifest.webmanifest` + `public/sw.js`（应用壳离线缓存：导航 network-first 回退 `/index.html`，`/assets/*` 缓存优先），生产构建后在 Web 端 `main.ts` 注册 Service Worker（原生壳内不注册）；设置页在浏览器支持 `beforeinstallprompt` 时显示「安装到桌面」。
 - 图片：列表中的封面懒加载（`loading="lazy"`），详情页首图 eager；同步后本地缺失的图片在首次显示时按需下载。展示统一用固定比例容器 + `object-contain` 完整显示原图比例、不裁切，空余区域用同图模糊铺底避免灰边；列表封面贴左铺满卡片高度。
 
 ## 移动端壳（Capacitor）
@@ -57,7 +56,7 @@ pnpm cap:open:ios      # 用 Xcode 打开（需 macOS）
 ```
 
 - **原生 WebDAV**：`WebDavAdapter` 在原生壳内通过 `capacitor-webdav-http` 走原生 HTTP（Android OkHttp / iOS URLSession），支持 `PROPFIND` / `MKCOL` 等任意方法与 base64 二进制请求体，不经过 WebView CORS，也不受 Android `HttpURLConnection` 方法白名单限制。壳内设置页「服务地址」直接填真实 WebDAV 地址（如 `https://webdav.pcloud.com` 或 `https://ewebdav.pcloud.com`），无需 `/webdav-proxy`；浏览器开发环境仍按上文设置 `WEBDAV_PROXY_TARGET`。
-- **生命周期与返回键**：原生壳内不注册 Service Worker；用 `@capacitor/app` 监听 `appStateChange` 回前台触发同步；Android 返回键按路由后退，无历史时退出应用。`SystemBars` 使用 `insetsHandling: 'css'` 配合现有 `env(safe-area-inset-*)` 安全区样式。
+- **生命周期与返回键**：用 `@capacitor/app` 监听 `appStateChange` 回前台触发同步；Android 返回键按路由后退，无历史时退出应用。`SystemBars` 使用 `insetsHandling: 'css'` 与 `style: 'LIGHT'` 配合现有 `env(safe-area-inset-*)` 安全区样式，固定使用深色状态栏/导航栏图标。
 - **图标与启动图**：由 `assets/logo.svg` 通过 `@capacitor/assets` 生成；修改源文件后重新运行 `pnpm exec capacitor-assets generate --android --ios --iconBackgroundColor '#1677ff' --iconBackgroundColorDark '#1677ff' --splashBackgroundColor '#1677ff' --splashBackgroundColorDark '#1677ff'`。
 - **构建环境**：当前开发机未安装 JDK / Android SDK，因此尚未实际编译 APK；Android 需 Android Studio（JDK 21 + Android SDK 36），iOS 需 macOS + Xcode（Swift Package Manager 会从 `node_modules` 解析插件，先在 Mac 上执行 `pnpm install`）。生成的 Web 资源、`capacitor.config.json`、`capacitor.plugins.json` 等已在平台 `.gitignore` 中忽略。
 
@@ -81,7 +80,7 @@ pnpm mobile:live:android   # 或 pnpm mobile:live:ios
 
 ### 云端打包、分发与版本检测（GitHub Actions + Releases）
 
-不需要本地安装 Android Studio：推送 `develop` 分支改动或在 GitHub Actions 页面手动运行 `Android` 工作流。工作流 `.github/workflows/android.yml` 会自动准备 Node 22、pnpm、JDK 21 与 Android SDK 36，执行 `pnpm build`、`cap sync android`、Gradle 构建，并上传 Artifact `guanli-android-<sha>`。
+不需要本地安装 Android Studio：推送 `develop` 分支改动或在 GitHub Actions 页面手动运行 `Android` 工作流。工作流 `.github/workflows/android.yml` 会自动准备 Node 22、pnpm、JDK 21 与 Android SDK 36，执行 `pnpm build`、`cap sync android`、Gradle 构建，并上传 Artifact `guanli-<sha>`。
 
 **通过 GitHub Releases 分发**：推送 `v*` tag 后自动构建并创建 Release、上传 APK：
 
@@ -91,7 +90,7 @@ git push origin v0.1.0
 ```
 
 - tag 构建会使用 `v` 后面的版本号作为 Android `versionName`（如 `v0.1.0` → `0.1.0`），普通分支构建读取 `package.json` 的 `version`；`versionCode` 统一使用 workflow run number，持续递增。
-- Release 资产命名为 `guanli-android-<version>.apk`。浏览器打开仓库 `wheeljs/guanli` 的 Releases 页面即可下载安装（允许未知来源），或 `adb install -r guanli-android-*.apk`。
+- tag 触发的 APK 命名为 `guanli-<version>.apk`（如 `v0.1.0` → `guanli-0.1.0.apk`）；非 tag（分支 push / 手动运行）产物命名为 `guanli-<commit 前 9 位>.apk`。浏览器打开仓库 `wheeljs/guanli` 的 Releases 页面即可下载安装（允许未知来源），或 `adb install -r guanli-*.apk`。
 - **App 内检测更新**：Android 壳「设置 → 应用版本与更新」会请求 GitHub API（`repos/wheeljs/guanli/releases`），只读取非 draft / 非 prerelease、tag 以 `v` 开头且带 `.apk` 资产的最新 Release，与当前 `versionName` 比较；有新版本时显示更新说明并提供「前往 GitHub 下载 APK」外链，由系统浏览器下载安装。不做自动安装、不替换内置资源。仓库必须是公开的（未认证 GitHub API 限制 60 次/小时）；如果 fork 或改仓库名，修改 `src/app/github-release.ts` 里的 `GITHUB_REPO` / `RELEASE_TAG_PREFIX`。
 - 后续发布只需递增 tag 版本号（例如 `v0.1.1`）；App 会在数字版本比较后发现新版本。
 
@@ -109,18 +108,18 @@ keytool -genkeypair -v -keystore guanli-release.keystore -alias guanli -keyalg R
 node -e "console.log(require('fs').readFileSync('guanli-release.keystore').toString('base64'))"
 ```
 
-配置后工作流自动执行 `assembleRelease` 并输出同名 `guanli-android-<version>.apk`（release 签名）；后续版本使用同一 keystore 签名即可直接覆盖安装。iOS 云端构建需要 macOS runner 与苹果签名证书/描述文件，当前工作流只覆盖 Android。
+配置后工作流自动执行 `assembleRelease` 并输出同名 `guanli-<version>.apk`（release 签名）；后续版本使用同一 keystore 签名即可直接覆盖安装。iOS 云端构建需要 macOS runner 与苹果签名证书/描述文件，当前工作流只覆盖 Android。
 
 ## 验收与已知限制
 
 ### 手动验收清单（真机 / 浏览器）
 
 - 主流程：新建演出（必填校验、枚举自动注册）→ 保存 → 列表分组卡片 → 详情就地编辑 → 编辑页「演出歌单」添加歌曲 / 添加章节 / 分配 / 一键填入歌手 / 复用歌单 / 复用歌曲 → 保存 → 回收站恢复 / 彻底删除。
-- 离线：生产构建打开一次后断网，仍可打开应用壳、查看已有列表与新建记录；恢复网络或回到前台触发同步。
+- 离线：原生 App 内置页面资源，断网仍可查看与新建记录；恢复网络或回到前台触发同步。
 - 同步：设置页测试连接 / 保存配置 / 立即同步 / 错误提示 / 上次同步时间；两台设备（或两个浏览器 profile）验证合并、墓碑与图片懒下载。
 - ZIP：导出后清空数据或换浏览器，分别走合并导入与覆盖导入（覆盖需二次确认）。
 - 可访问性：键盘 Tab 走查弹层焦点陷阱、Esc 关闭与焦点归还；读屏抽查按钮/输入框可访问名称；移动端触控目标 ≥44px；对比度与安全区。
-- 性能：Lighthouse（移动端）检查 PWA 可安装、离线壳、图片懒加载与首屏体积。
+- 性能：Lighthouse（移动端 Web 调试页）检查图片懒加载与首屏体积。
 - 待真账号验证：坚果云 / pCloud / InfiniCLOUD 等服务的 CORS 响应头、ETag 稳定性、`If-Match` 412 行为、单文件大小与限频；浏览器开发环境用 `WEBDAV_PROXY_TARGET` 代理，移动端原生壳用 `capacitor-webdav-http` 原生 HTTP。
 - 真机图片压缩：HEIC / 超大图 / EXIF 方向在 iOS 与 Android 上的表现需真机确认。
 - 已知限制：同步为记录级 LWW（不做字段级合并）；设置同步按 `settingsUpdatedAt` 整组覆盖；多标签页通过 `navigator.locks` 串行同步，写入 / 同步 / 导入提交后经 `BroadcastChannel` 通知其他标签页刷新字典缓存，并静默刷新列表、详情、回收站与字段配置页（正在编辑的表单页不自动覆盖草稿）；schema 版本升级迁移策略已预留 `schemaVersion` 校验，尚未编写迁移脚本。

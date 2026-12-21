@@ -21,9 +21,9 @@ const releasesPayload = [
     html_url: 'https://github.com/wheeljs/guanli/releases/tag/v1.0.3',
     assets: [
       {
-        name: 'guanli-android-1.0.3.apk',
+        name: 'guanli-1.0.3.apk',
         browser_download_url:
-          'https://github.com/wheeljs/guanli/releases/download/v1.0.3/guanli-android-1.0.3.apk',
+          'https://github.com/wheeljs/guanli/releases/download/v1.0.3/guanli-1.0.3.apk',
       },
     ],
   },
@@ -86,9 +86,9 @@ describe('github-release', () => {
       version: '1.0.3',
       name: '观历 1.0.3',
       notes: '修复问题',
-      apkName: 'guanli-android-1.0.3.apk',
+      apkName: 'guanli-1.0.3.apk',
     })
-    expect(releases[0]?.apkUrl).toContain('/guanli-android-1.0.3.apk')
+    expect(releases[0]?.apkUrl).toContain('/guanli-1.0.3.apk')
     expect(releases[1]?.apkUrl).toBeNull()
     expect(parseGithubReleases(null)).toEqual([])
   })
