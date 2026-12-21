@@ -93,6 +93,40 @@ function nativeToResponse(native: WebDavHttpResponse): Response {
   } as unknown as Response
 }
 
+const TRANSPORT_ERROR_LABELS: Record<string, string> = {
+  INVALID_REQUEST: '请求参数无效',
+  CANCELLED: '请求已取消',
+  TIMEOUT: '请求超时',
+  CLEARTEXT_NOT_PERMITTED: '系统禁止明文 HTTP，请改用 HTTPS 地址',
+  TLS: 'TLS 连接失败',
+  TOO_LARGE: '响应内容过大',
+}
+
+/** 提取原生 / fetch 错误里的 code 与 message，避免只展示笼统文案 */
+function describeTransportError(error: unknown): string {
+  if (typeof error === 'string') {
+    return error.trim()
+  }
+  if (!error || typeof error !== 'object') {
+    return ''
+  }
+  const record = error as { code?: unknown; message?: unknown }
+  const code = typeof record.code === 'string' ? record.code.trim() : ''
+  const message = typeof record.message === 'string' ? record.message.trim() : ''
+  const label = code ? TRANSPORT_ERROR_LABELS[code] : undefined
+  if (label) {
+    return message ? `${label}：${message}` : label
+  }
+  if (code && message) {
+    return `${code}：${message}`
+  }
+  return message || code
+}
+
+function truncateDetail(value: string, maxLength = 180): string {
+  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value
+}
+
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '')
 }
@@ -329,7 +363,11 @@ export class WebDavAdapter implements SyncAdapter {
       if (isAppError(error)) {
         throw error
       }
-      throw new AppError('network', '网络异常：无法连接 WebDAV 服务', { cause: error })
+      const detail = truncateDetail(describeTransportError(error))
+      const message = detail
+        ? `网络异常：无法连接 WebDAV 服务（${detail}）`
+        : '网络异常：无法连接 WebDAV 服务'
+      throw new AppError('network', message, { cause: error })
     }
   }
 

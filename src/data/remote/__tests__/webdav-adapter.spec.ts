@@ -247,6 +247,24 @@ describe('WebDavAdapter', () => {
     await expectAppErrorCode(adapter.getManifest(), 'network')
   })
 
+  it('原生传输错误会带出 code / message 便于排查', async () => {
+    const tls = new WebDavAdapter(config, {
+      nativeRequest: () =>
+        Promise.reject(Object.assign(new Error('Failed to connect'), { code: 'TLS' })),
+      fetch: () => Promise.reject(new Error('原生模式不应调用 fetch')),
+    })
+    await expect(tls.getManifest()).rejects.toThrow('TLS 连接失败：Failed to connect')
+
+    const invalid = new WebDavAdapter(config, {
+      nativeRequest: () =>
+        Promise.reject(
+          Object.assign(new Error('url must be absolute'), { code: 'INVALID_REQUEST' }),
+        ),
+      fetch: () => Promise.reject(new Error('原生模式不应调用 fetch')),
+    })
+    await expect(invalid.getManifest()).rejects.toThrow('请求参数无效：url must be absolute')
+  })
+
   it('错误映射：401/403 → auth、412 → precondition、507 → quota、404 → notFound、网络异常 → network', async () => {
     const auth = setup(() => makeResponse(401))
     await expectAppErrorCode(auth.adapter.getManifest(), 'auth')
