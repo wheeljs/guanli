@@ -157,7 +157,7 @@ function decimalsHint(): string {
             class="flex min-h-12 w-full items-center justify-between rounded-xl px-3 text-left text-sm"
             :class="
               item.code === currency
-                ? 'bg-brand-soft font-semibold text-brand-strong'
+                ? 'bg-brand-soft font-semibold text-primary'
                 : 'active:bg-secondary'
             "
             :aria-pressed="item.code === currency"

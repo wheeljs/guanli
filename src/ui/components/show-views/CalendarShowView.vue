@@ -155,7 +155,7 @@ function cellClass(cell: CalendarCell): string[] {
     return ['bg-primary font-semibold text-primary-foreground shadow-sm']
   }
   if (cell.isToday) {
-    return ['bg-primary/10 font-semibold text-primary ring-1 ring-primary/40']
+    return ['bg-brand-soft font-semibold text-primary ring-1 ring-brand/50']
   }
   return ['bg-surface text-foreground active:bg-secondary']
 }

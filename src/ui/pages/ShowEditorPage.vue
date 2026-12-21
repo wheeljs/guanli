@@ -1026,7 +1026,7 @@ async function save(): Promise<void> {
           >
             <Button
               type="submit"
-              class="h-12 w-full rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-brand-strong"
+              class="h-12 w-full rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-brand active:bg-brand-strong"
               :disabled="saving"
             >
               {{ saving ? '保存中…' : '保存' }}
