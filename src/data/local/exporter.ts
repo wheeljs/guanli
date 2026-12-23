@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 
 import { AppError } from '@/data/ports/errors'
+import { remapChipBarSeededStatuses } from '@/data/sync/enum-dedupe'
 import { mergeSnapshots, type SnapshotCollections } from '@/data/sync/merge'
 import {
   SCHEMA_VERSION,
@@ -9,7 +10,7 @@ import {
   validateManifest,
   type SyncManifest,
 } from '@/data/sync/manifest'
-import { ensureBuiltinEnums } from './seed'
+import { dedupeStoredSeededEnums, ensureBuiltinEnums } from './seed'
 import { createDefaultSettings, LocalSettingsRepository } from './settings-repository'
 import { getOrCreateDeviceId, getSyncStateValue, getTombstones } from './sync-state'
 import type { AppDatabase, BlobRow } from './db'
@@ -222,6 +223,7 @@ export class LocalCatalogExporter implements CatalogExporter {
     if (Object.keys(manifest.enums).length === 0) {
       await ensureBuiltinEnums(this.db)
     }
+    await dedupeStoredSeededEnums(this.db)
 
     return {
       mode: 'replace',
@@ -270,9 +272,16 @@ export class LocalCatalogExporter implements CatalogExporter {
     const remoteSettingsAt = manifest.settingsUpdatedAt ?? ''
     const adoptRemoteSettings =
       Boolean(remoteSettingsAt) && remoteSettingsAt > (localSettingsUpdatedAt ?? '')
-    const remoteSettings = adoptRemoteSettings
+    let remoteSettings = adoptRemoteSettings
       ? manifestSettingsToSettings(manifest.settings, createDefaultSettings())
       : null
+    if (remoteSettings && Object.keys(merged.enumRemap).length > 0) {
+      const remap = new Map(Object.entries(merged.enumRemap))
+      remoteSettings = {
+        ...remoteSettings,
+        chipBar: remapChipBarSeededStatuses(remoteSettings.chipBar, remap),
+      }
+    }
 
     await this.db.transaction(
       'rw',

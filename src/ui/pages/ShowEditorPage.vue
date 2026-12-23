@@ -31,6 +31,7 @@ import { joinWallDateTime, splitWallDateTime } from '@/domain/datetime'
 import { defaultFieldConfig, normalizeFieldConfig, visibleFields } from '@/domain/fields'
 import { resolveEndAt } from '@/domain/stage'
 import { errorMessage } from '@/ui/lib/errors'
+import { extractCoverPrimaryColor, gradientEndColor, readableTextColor } from '@/ui/lib/cover-color'
 import { cardSurfaceStyle, formatWallLabel } from '@/ui/lib/format'
 import {
   createEmptyShowForm,
@@ -289,6 +290,39 @@ function resetBg(): void {
   form.bg = { ...DEFAULT_CARD_BG }
 }
 
+// 读取封面主色作为卡片配色
+const pickingCoverColor = ref(false)
+
+function applyCoverPrimaryColor(primary: string): void {
+  form.bg = {
+    ...form.bg,
+    start: primary,
+    end: form.bg.mode === 'gradient' ? gradientEndColor(primary) : null,
+    textColor: readableTextColor(primary),
+  }
+}
+
+async function pickCoverColor(): Promise<void> {
+  const cover = form.cover
+  if (!cover || pickingCoverColor.value) {
+    return
+  }
+  pickingCoverColor.value = true
+  try {
+    const blob = await services.media.get(cover.hash)
+    if (!blob) {
+      throw new Error('封面图片尚未就绪，请稍后重试')
+    }
+    const primary = await extractCoverPrimaryColor(blob)
+    applyCoverPrimaryColor(primary)
+    showToast('已读取封面主色')
+  } catch (err) {
+    showToast(errorMessage(err, '读取封面颜色失败，请重试'), 'error')
+  } finally {
+    pickingCoverColor.value = false
+  }
+}
+
 function onCalendarSyncToggle(): void {
   showToast('该功能敬请期待')
 }
@@ -537,7 +571,7 @@ async function save(): Promise<void> {
                 class="rounded-2xl bg-surface p-4"
               >
                 <FormField label="开售时间">
-                  <div class="flex flex-wrap gap-2">
+                  <div class="flex flex-col gap-2">
                     <DateField
                       :model-value="datePart(form.saleStartAt)"
                       aria-label="开售日期"
@@ -569,7 +603,7 @@ async function save(): Promise<void> {
                   :error="errors.startAt"
                   hint="日期必填；时间留空表示时间待定"
                 >
-                  <div class="flex flex-wrap gap-2">
+                  <div class="flex flex-col gap-2">
                     <DateField
                       :id="inputId('startAt-date')"
                       :model-value="datePart(form.startAt)"
@@ -595,7 +629,7 @@ async function save(): Promise<void> {
                 class="rounded-2xl bg-surface p-4"
               >
                 <FormField label="结束时间" :for-id="inputId('endAt-date')" :error="errors.endAt">
-                  <div class="flex flex-wrap gap-2">
+                  <div class="flex flex-col gap-2">
                     <DateField
                       :id="inputId('endAt-date')"
                       :model-value="datePart(endAtDisplay)"
@@ -969,6 +1003,15 @@ async function save(): Promise<void> {
                       </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="flex min-h-11 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm font-medium active:bg-secondary/70 disabled:opacity-50"
+                        :disabled="!form.cover || pickingCoverColor"
+                        @click="void pickCoverColor()"
+                      >
+                        <AppIcon name="image" class="text-xs" />
+                        {{ pickingCoverColor ? '读取中…' : '读取封面主色' }}
+                      </button>
                       <button
                         type="button"
                         class="flex min-h-11 items-center gap-1.5 rounded-xl bg-secondary px-3 text-sm font-medium active:bg-secondary/70"

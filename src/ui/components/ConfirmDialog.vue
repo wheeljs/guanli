@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 
+import { useBackHandler } from '@/ui/composables/use-back-handler'
+
 const props = withDefaults(
   defineProps<{
     title: string
@@ -27,6 +29,11 @@ function close(): void {
   }
   open.value = false
 }
+
+useBackHandler(
+  () => open.value,
+  () => close(),
+)
 
 function onKeydown(event: KeyboardEvent): void {
   if (!open.value) {

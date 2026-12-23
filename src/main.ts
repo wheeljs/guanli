@@ -6,6 +6,7 @@ import { createApp } from 'vue'
 import { installServices } from '@/app/providers'
 import { router } from '@/app/router'
 import { createLocalDataLayer } from '@/data/local'
+import { consumeBackHandler } from '@/ui/lib/back-stack'
 import './style.css'
 import App from './App.vue'
 
@@ -30,6 +31,10 @@ async function bootstrap(): Promise<void> {
       }
     })
     void CapacitorApp.addListener('backButton', () => {
+      // 弹层 / 对话框 / 菜单等覆盖层优先关闭，避免直接返回或退出应用
+      if (consumeBackHandler()) {
+        return
+      }
       if (router.options.history.state.back) {
         router.back()
       } else {

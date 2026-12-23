@@ -61,7 +61,12 @@ function remove(): void {
   <div class="flex flex-col gap-1.5">
     <div class="relative overflow-hidden rounded-xl bg-secondary" :class="previewClass">
       <template v-if="model">
-        <MediaImage :hash="model.hash" :alt="`${label}预览`" class="size-full" />
+        <MediaImage
+          :hash="model.hash"
+          :alt="`${label}预览`"
+          :fit="kind === 'cover' ? 'cover' : 'contain'"
+          class="size-full"
+        />
         <button
           type="button"
           class="absolute inset-0 flex items-end justify-center bg-black/0 pb-1.5 text-xs font-medium text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-100 hover:opacity-100"

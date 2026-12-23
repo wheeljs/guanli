@@ -17,6 +17,7 @@ import MasonryShowView from '@/ui/components/show-views/MasonryShowView.vue'
 import PosterShowView from '@/ui/components/show-views/PosterShowView.vue'
 import TicketShowView from '@/ui/components/show-views/TicketShowView.vue'
 import TimelineShowView from '@/ui/components/show-views/TimelineShowView.vue'
+import { useBackHandler } from '@/ui/composables/use-back-handler'
 import { useDataChanged } from '@/ui/composables/use-data-events'
 import { useDictList, useDictVersion } from '@/ui/composables/use-dict'
 import { showToast } from '@/ui/composables/use-toast'
@@ -92,6 +93,11 @@ function toggleViewMenu(): void {
 function closeViewMenu(): void {
   viewMenuOpen.value = false
 }
+
+useBackHandler(
+  () => viewMenuOpen.value,
+  () => closeViewMenu(),
+)
 
 function selectView(view: HomeViewOption): void {
   viewMode.value = view.value

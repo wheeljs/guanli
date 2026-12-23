@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 
 import IconButton from '@/ui/components/IconButton.vue'
+import { useBackHandler } from '@/ui/composables/use-back-handler'
 
 defineProps<{
   title?: string
@@ -17,6 +18,11 @@ let keydownAttached = false
 function close(): void {
   open.value = false
 }
+
+useBackHandler(
+  () => open.value,
+  () => close(),
+)
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',

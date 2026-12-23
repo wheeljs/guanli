@@ -634,7 +634,7 @@ watch(showId, (next, previous) => {
                 :editing="editingKey === 'saleStartAt'"
                 @toggle="void toggleEdit('saleStartAt')"
               >
-                <div v-if="editingKey === 'saleStartAt'" class="flex flex-wrap gap-2">
+                <div v-if="editingKey === 'saleStartAt'" class="flex flex-col gap-2">
                   <DateField
                     :model-value="datePart(detail.saleStartAt)"
                     aria-label="开售日期"
@@ -660,7 +660,7 @@ watch(showId, (next, previous) => {
                 :editing="editingKey === 'startAt'"
                 @toggle="void toggleEdit('startAt')"
               >
-                <div v-if="editingKey === 'startAt'" class="flex flex-wrap gap-2">
+                <div v-if="editingKey === 'startAt'" class="flex flex-col gap-2">
                   <DateField
                     :model-value="datePart(detail.startAt)"
                     aria-label="演出日期"
@@ -684,7 +684,7 @@ watch(showId, (next, previous) => {
                 :editing="editingKey === 'endAt'"
                 @toggle="void toggleEdit('endAt')"
               >
-                <div v-if="editingKey === 'endAt'" class="flex flex-wrap gap-2">
+                <div v-if="editingKey === 'endAt'" class="flex flex-col gap-2">
                   <DateField
                     :model-value="datePart(detail.endAt ?? detail.endAtResolution?.at ?? null)"
                     aria-label="结束日期（可留空）"
@@ -1014,6 +1014,7 @@ watch(showId, (next, previous) => {
                   v-else-if="detail.seatMapHash"
                   :hash="detail.seatMapHash"
                   alt="场馆座位图"
+                  fit="contain"
                   class="aspect-video w-full rounded-xl bg-black/40 text-white"
                 />
                 <span v-else>—</span>

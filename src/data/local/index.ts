@@ -4,7 +4,7 @@ import { AppDatabase } from './db'
 import { LocalDictService } from './dict-service'
 import { LocalCatalogExporter } from './exporter'
 import { LocalMediaRepository } from './media-repository'
-import { ensureBuiltinEnums } from './seed'
+import { dedupeStoredSeededEnums, ensureBuiltinEnums } from './seed'
 import { LocalSettingsRepository } from './settings-repository'
 import { LocalShowQueryService } from './show-query-service'
 import { LocalShowRepository } from './show-repository'
@@ -59,6 +59,7 @@ export async function createLocalDataLayer(
   const db = options.db ?? new AppDatabase(options.dbName)
   await db.open()
   await ensureBuiltinEnums(db)
+  await dedupeStoredSeededEnums(db)
 
   const dataEvents = new LocalDataEvents()
   const crossTab = options.crossTabNotifier ?? createCrossTabNotifier()

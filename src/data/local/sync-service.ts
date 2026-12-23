@@ -10,7 +10,8 @@ import {
   validateManifest,
   type SyncManifest,
 } from '@/data/sync/manifest'
-import { mergeSnapshots, type SnapshotCollections } from '@/data/sync/merge'
+import { remapChipBarSeededStatuses } from '@/data/sync/enum-dedupe'
+import { mergeSnapshots, type MergedSnapshot, type SnapshotCollections } from '@/data/sync/merge'
 import { createDefaultSettings, LocalSettingsRepository } from './settings-repository'
 import {
   getOrCreateDeviceId,
@@ -286,7 +287,7 @@ export class LocalSyncService implements SyncService {
       const local = await this.readLocalSide(deviceId)
       const localSettingsAt = (await getSyncStateValue<string>(this.db, 'settingsUpdatedAt')) ?? ''
 
-      let merged: SnapshotCollections
+      let merged: MergedSnapshot | SnapshotCollections
       let settingsChoice: Settings
       let settingsUpdatedAt: string | undefined
 
@@ -321,6 +322,14 @@ export class LocalSyncService implements SyncService {
         }
         settingsChoice = local.settings
         settingsUpdatedAt = localSettingsAt || undefined
+      }
+      const enumRemap = 'enumRemap' in merged ? merged.enumRemap : {}
+      if (Object.keys(enumRemap).length > 0) {
+        const remap = new Map(Object.entries(enumRemap))
+        settingsChoice = {
+          ...settingsChoice,
+          chipBar: remapChipBarSeededStatuses(settingsChoice.chipBar, remap),
+        }
       }
 
       await this.applyMerged(merged, settingsChoice, settingsUpdatedAt ?? null)

@@ -1,3 +1,4 @@
+import { planSeededEnumDedupe, remapShowSeededEnumRefs } from './enum-dedupe'
 import type { Artist, EnumItem, MediaMeta, Show } from '@/domain/types'
 
 export interface SnapshotCollections {
@@ -68,10 +69,15 @@ export function mergeCollection<T extends { id: string; updatedAt: string }>(
   return merged
 }
 
+export interface MergedSnapshot extends SnapshotCollections {
+  /** 被去重删除的字典项 id → 保留项 id */
+  enumRemap: Record<string, string>
+}
+
 /** 合并两侧快照（不修改入参），返回合并后的集合 */
-export function mergeSnapshots(local: MergeSide, remote: MergeSide): SnapshotCollections {
+export function mergeSnapshots(local: MergeSide, remote: MergeSide): MergedSnapshot {
   const tombstones = mergeTombstones(local.tombstones, remote.tombstones)
-  const shows = mergeCollection(
+  const mergedShows = mergeCollection(
     local.shows,
     local.deviceId,
     remote.shows,
@@ -85,18 +91,16 @@ export function mergeSnapshots(local: MergeSide, remote: MergeSide): SnapshotCol
     remote.deviceId,
     tombstones,
   )
-  const enums = mergeCollection(
-    local.enums,
-    local.deviceId,
-    remote.enums,
-    remote.deviceId,
-    tombstones,
+  // 跨设备各自种入的内置字典可能同名不同 id：合并后去重并把演出引用改指向保留项
+  const { enums, remap } = planSeededEnumDedupe(
+    mergeCollection(local.enums, local.deviceId, remote.enums, remote.deviceId, tombstones),
   )
+  const shows = remapShowSeededEnumRefs(mergedShows, remap)
   const media: Record<string, MediaMeta> = { ...local.media }
   for (const [hash, meta] of Object.entries(remote.media)) {
     if (!media[hash]) {
       media[hash] = meta
     }
   }
-  return { shows, artists, enums, media, tombstones }
+  return { shows, artists, enums, media, tombstones, enumRemap: Object.fromEntries(remap) }
 }
